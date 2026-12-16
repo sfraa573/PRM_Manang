@@ -1,5 +1,22 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils.text import slugify
+
+
+def _unique_slug(instance, source):
+    base_slug = slugify(source) or instance._meta.model_name
+    slug = base_slug
+    suffix = 2
+    queryset = type(instance)._default_manager.using(instance._state.db)
+
+    while True:
+        matches = queryset.filter(slug=slug)
+        if instance.pk:
+            matches = matches.exclude(pk=instance.pk)
+        if not matches.exists():
+            return slug
+        slug = f'{base_slug}-{suffix}'
+        suffix += 1
 
 
 class PublicationStatus(models.TextChoices):
@@ -34,7 +51,19 @@ class PublishableModel(TimestampedModel):
 
 class Profil(PublishableModel):
     nama = models.CharField('nama organisasi', max_length=150)
+    nama_singkat = models.CharField('nama singkat', max_length=80, blank=True)
+    jenis = models.CharField(
+        'jenis organisasi',
+        max_length=3,
+        choices=[
+            ('prm', 'Pimpinan Ranting Muhammadiyah'),
+            ('aum', 'Amal Usaha Muhammadiyah'),
+        ],
+        blank=True,
+    )
+    organisasi_induk = models.CharField('organisasi induk', max_length=180, blank=True)
     tagline = models.CharField('tagline', max_length=200, blank=True)
+    tentang = models.TextField('tentang', blank=True)
     sejarah = models.TextField('sejarah', blank=True)
     visi = models.TextField('visi', blank=True)
     misi = models.TextField('misi', blank=True)
@@ -42,18 +71,31 @@ class Profil(PublishableModel):
     email = models.EmailField('email', blank=True)
     telepon = models.CharField('nomor telepon', max_length=30, blank=True)
     logo_url = models.URLField('URL logo', blank=True)
+    jam_layanan = models.CharField('jam layanan', max_length=200, blank=True)
+    hero_image = models.ImageField('gambar hero', upload_to='profil/hero/', blank=True)
+    statistik_1_label = models.CharField('label metrik 1', max_length=80, blank=True)
+    statistik_1_nilai = models.CharField('nilai metrik 1', max_length=50, blank=True)
+    statistik_2_label = models.CharField('label metrik 2', max_length=80, blank=True)
+    statistik_2_nilai = models.CharField('nilai metrik 2', max_length=50, blank=True)
+    statistik_3_label = models.CharField('label metrik 3', max_length=80, blank=True)
+    statistik_3_nilai = models.CharField('nilai metrik 3', max_length=50, blank=True)
 
     class Meta:
         verbose_name = 'profil'
         verbose_name_plural = 'profil'
         ordering = ['nama']
         constraints = [
+            # id * 0 is identical for every row, so the unique index permits one record.
             models.UniqueConstraint(
-                fields=['status'],
-                condition=models.Q(status=PublicationStatus.PUBLISHED),
-                name='content_one_published_profil',
+                models.F('id') * 0,
+                name='content_single_profil',
             ),
         ]
+
+    def clean(self):
+        super().clean()
+        if type(self)._default_manager.exclude(pk=self.pk).exists():
+            raise ValidationError({'nama': 'Hanya boleh ada satu record Profil.'})
 
     def __str__(self):
         return self.nama
@@ -65,6 +107,7 @@ class Pengurus(PublishableModel):
     periode = models.CharField('periode kepengurusan', max_length=50)
     biografi = models.TextField('biografi', blank=True)
     foto_url = models.URLField('URL foto', blank=True)
+    foto = models.ImageField('foto', upload_to='pengurus/foto/', blank=True)
     urutan = models.PositiveIntegerField('urutan tampilan', default=0)
 
     class Meta:
@@ -78,11 +121,13 @@ class Pengurus(PublishableModel):
 
 class ProgramLayanan(PublishableModel):
     nama = models.CharField('nama program/layanan', max_length=180)
+    slug = models.SlugField('slug', max_length=255, unique=True, blank=True)
     ringkasan = models.CharField('ringkasan', max_length=300, blank=True)
     deskripsi = models.TextField('deskripsi')
     sasaran = models.CharField('sasaran', max_length=200, blank=True)
     jadwal = models.CharField('jadwal', max_length=200, blank=True)
     gambar_url = models.URLField('URL gambar', blank=True)
+    gambar = models.ImageField('gambar', upload_to='program_layanan/', blank=True)
     penanggung_jawab = models.ForeignKey(
         Pengurus,
         verbose_name='penanggung jawab',
@@ -101,12 +146,19 @@ class ProgramLayanan(PublishableModel):
     def __str__(self):
         return self.nama
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = _unique_slug(self, self.nama)
+        super().save(*args, **kwargs)
+
 
 class Berita(PublishableModel):
     judul = models.CharField('judul', max_length=200)
+    slug = models.SlugField('slug', max_length=255, unique=True, blank=True)
     ringkasan = models.CharField('ringkasan', max_length=300, blank=True)
     isi = models.TextField('isi berita')
     gambar_url = models.URLField('URL gambar sampul', blank=True)
+    gambar = models.ImageField('gambar sampul', upload_to='berita/', blank=True)
     penulis = models.ForeignKey(
         Pengurus,
         verbose_name='penulis',
@@ -138,6 +190,11 @@ class Berita(PublishableModel):
 
     def __str__(self):
         return self.judul
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = _unique_slug(self, self.judul)
+        super().save(*args, **kwargs)
 
     def clean(self):
         super().clean()

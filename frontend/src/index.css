@@ -1,0 +1,41 @@
+
+:root {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #06483D;
+  background: #FFF7E5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  --cream: #FFF7E5;
+  --green-dark: #06483D;
+  --green: #45B94F;
+  --white: #FFFFFF;
+  --muted: #64746a;
+  --font-display: "Avenir Next", "Segoe UI", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: #c8e8b3;
+  color: #06483D;
+}
