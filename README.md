@@ -1,11 +1,52 @@
-# PRM Manang
+# Website PRM Manang
 
-Project website resmi Pimpinan Ranting Muhammadiyah Manang.
+Proyek coursework berupa website untuk Pimpinan Ranting Muhammadiyah Manang.
+Website ini **bukan website resmi** PRM Manang dan tidak menyatakan afiliasi,
+dukungan, atau otorisasi dari PRM Manang maupun Muhammadiyah. Status resmi hanya
+dapat dicantumkan setelah ada persetujuan pihak terkait.
 
 ## Status pengerjaan
 
-Backend Django menyediakan model konten dan Django Admin. Endpoint API, autentikasi
-khusus aplikasi, frontend, Docker, dan deployment belum dibuat.
+Project menyediakan backend Django REST Framework dan frontend React + Vite,
+termasuk login sesi Django dan dashboard admin. Docker dan deployment belum
+dikerjakan.
+
+## Struktur repository
+
+```text
+backend/
+  config/              Pengaturan dan URL Django
+  content/             Model, API, admin, dan migrasi
+  manage.py
+  pyproject.toml       Metadata dan dependency Python
+  uv.lock              Lock dependency backend
+  .env.example         Template konfigurasi lokal
+frontend/
+  public/              Aset statis frontend
+  src/                 Halaman publik, dashboard, dan client API
+  package.json         Script dan dependency frontend
+  package-lock.json    Lock dependency frontend
+README.md              Panduan project
+.gitignore             Aturan file lokal yang tidak masuk Git
+```
+
+Database SQLite lokal berada di `backend/db.sqlite3` dan diabaikan Git. File
+unggahan lokal berada di `backend/media/` dan juga diabaikan.
+
+## Sumber data dan atribusi
+
+Repository ini belum mencatat sumber atau persetujuan resmi untuk informasi
+organisasi. Nama dan identitas pengurus, alamat, kontak, sejarah, visi-misi,
+program, berita, serta agenda harus dikonfirmasi oleh pihak PRM Manang sebelum
+dipublikasikan sebagai informasi resmi. Informasi yang belum dikonfirmasi menunggu
+konfirmasi pihak PRM Manang.
+
+Atribusi dan izin penggunaan logo Muhammadiyah belum terdokumentasi dan menunggu
+konfirmasi pihak PRM Manang serta pemegang hak terkait. Sumber, kredit, dan
+lisensi/izin untuk gambar juga belum tercatat dan menunggu konfirmasi sumber atau
+pemiliknya, termasuk untuk aset lokal `frontend/src/assets/hero.png`. Lengkapi kredit
+berdasarkan sumber yang benar-benar digunakan; jangan menganggap aset bebas lisensi
+tanpa bukti.
 
 ## Model database
 
@@ -29,22 +70,142 @@ Pengurus, ProgramLayanan, Berita, Agenda, dan TautanTerkait juga memiliki `statu
 publikasi (`draft` atau `published`); PesanMasuk tidak memiliki status publikasi
 karena merupakan data privat.
 
-## Persiapan backend lokal (Windows PowerShell)
+## Menyiapkan backend lokal (Windows PowerShell)
 
-Diperlukan Python 3.12 atau lebih baru.
+Diperlukan Python 3.12 atau lebih baru dan uv. Pasang uv jika belum tersedia:
+
+```powershell
+python -m pip install --user uv
+python -m uv --version
+```
+
+Kemudian, dari root repository:
 
 ```powershell
 cd backend
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe manage.py migrate
-.\.venv\Scripts\python.exe manage.py runserver
+Copy-Item .env.example .env
+notepad .env
+python -m uv sync --locked
+python -m uv run --locked python manage.py migrate
+python -m uv run --locked python manage.py runserver
 ```
 
-Server berjalan di `http://127.0.0.1:8000/`. Django Admin tersedia di
-`http://127.0.0.1:8000/admin/`; buat akun admin dengan
-`.\.venv\Scripts\python.exe manage.py createsuperuser`.
+Ganti nilai contoh `DJANGO_SECRET_KEY` di `.env` dengan secret lokal. File `.env`
+dibaca otomatis dan diabaikan Git; jangan commit file tersebut. `.env.example`
+berisi seluruh variabel yang dibaca pengaturan backend. Database default tetap
+menggunakan `backend/db.sqlite3`; jangan hapus atau ganti database ini. `DJANGO_DEBUG`
+aktif secara default untuk pengembangan lokal. Atur host, origin CORS, trusted origin
+CSRF, dan lokasi media melalui `.env` bila diperlukan.
 
-Database pengembangan menggunakan SQLite bawaan Django. Jangan menyimpan kata sandi
-atau konfigurasi rahasia di repository. Untuk lingkungan selain pengembangan lokal,
-atur `DJANGO_SECRET_KEY` melalui environment variable.
+Backend berjalan di `http://127.0.0.1:8000/`. Buat akun staf/admin dengan:
+
+```powershell
+python -m uv run --locked python manage.py createsuperuser
+```
+
+Django Admin bawaan tersedia di `http://127.0.0.1:8000/admin/`. Untuk konfigurasi
+`DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY` wajib ditetapkan.
+
+## Data contoh
+
+Dari direktori `backend`, jalankan:
+
+```powershell
+python -m uv run --locked python manage.py seed_data
+```
+
+Command ini membuat satu data draft berlabel `SIMULASI -` untuk Profil, Pengurus,
+Program/Layanan, Berita, Agenda, dan Tautan Terkait. Semua data memiliki
+`is_dummy=True`, tidak ditampilkan pada API publik, dan pemanggilan berulang tidak
+menggandakan atau menimpa data yang sudah ada.
+
+Untuk membersihkannya, buka masing-masing model di Django Admin, gunakan filter
+`is_dummy=True`, lalu pilih hanya data dengan nama berawalan `SIMULASI -`. Hapus
+Agenda, Berita, dan Program/Layanan sebelum Pengurus; data asli tidak perlu dihapus.
+Jangan gunakan `flush` atau penghapusan tanpa filter `is_dummy` dan label simulasi.
+
+## API
+
+API menggunakan prefiks `/api/`. Endpoint konten publik dapat diakses tanpa login.
+Konten harus berstatus `published` dan bukan dummy; berita hanya tampil setelah waktu
+publikasinya tercapai. Dokumentasi tersedia di:
+
+- OpenAPI schema: `http://127.0.0.1:8000/api/schema/`
+- Swagger UI: `http://127.0.0.1:8000/api/docs/`
+
+Dokumentasi mencakup endpoint publik, autentikasi JWT, operasi admin khusus staf,
+parameter pencarian/filter, bentuk respons, serta error umum `400`, `401`, `403`,
+`404`, dan `429`.
+
+- `GET /api/profil/` mengembalikan satu objek Profil; jika belum tersedia, responsnya
+  `404` dengan detail `Profil belum tersedia.`
+- `GET /api/pengurus/` dan `GET /api/pengurus/<id>/`
+- `GET /api/layanan/` dan `GET /api/layanan/<slug>/`
+- `GET /api/berita/` dan `GET /api/berita/<slug>/`
+- `GET /api/agenda/` dan `GET /api/agenda/<id>/`
+- `GET /api/tautan/`
+
+Daftar berita dipaginasi enam item per halaman dengan parameter `?page=1` dan
+mendukung pencarian `?search=` pada judul serta isi. Respons daftar berita memiliki
+format `count`, `next`, `previous`, dan `results`. Agenda dapat difilter dengan
+`?waktu=akan-datang` atau `?waktu=selesai`; nilai `waktu` lain menghasilkan respons
+HTTP 400. Kedua endpoint tetap hanya menampilkan data published non-dummy.
+
+Pengunjung dapat mengirim pesan melalui `POST /api/pesan/`; endpoint tersebut tidak
+menyediakan operasi membaca pesan. Pengelolaan pesan tersedia di
+`GET /api/kelola/pesan/` dan `PATCH /api/kelola/pesan/<id>/` (hanya field
+`sudah_dibaca`). Endpoint ini tidak mengizinkan pengubahan isi atau penghapusan pesan.
+Berita admin mendukung CRUD serta upload sampul menggunakan
+`multipart/form-data`. Field gambar API menggunakan URL absolut; field URL gambar lama
+tetap dipertahankan.
+
+Untuk kompatibilitas sementara, alias lama `/api/program-layanan/`,
+`/api/tautan-terkait/`, `/api/pesan-masuk/`, dan `/api/admin/...` tetap tersedia.
+
+Throttling DRF membatasi `POST /api/pesan/` hingga 5 permintaan per jam per IP
+dan `POST /api/auth/token/` hingga 5 permintaan per menit per IP. Jika batas tercapai,
+API mengembalikan HTTP 429 (`Too Many Requests`) dan informasi waktu tunggu pada
+header `Retry-After`. Endpoint GET publik tidak dikenai batas ini.
+
+### Dashboard dan pengelolaan admin
+
+Frontend dijalankan pada `http://localhost:5173`. Login dashboard tersedia di
+`http://localhost:5173/admin/login/` dan dashboard di `http://localhost:5173/admin/`.
+Autentikasi menggunakan session Django dengan perlindungan CSRF. Django Admin bawaan
+berada di backend pada `http://127.0.0.1:8000/admin/`. API juga menyediakan JWT;
+token hanya dapat diperoleh akun `is_staff=True`, dan endpoint CRUD memeriksa izin
+model Django (`view`, `add`, `change`, atau `delete`).
+
+- `GET /api/auth/csrf/`, `POST /api/auth/login/`, `GET /api/auth/session/`,
+  `POST /api/auth/logout/`
+- `POST /api/auth/token/` dengan JSON `{"username":"...","password":"..."}` untuk
+  memperoleh `access` dan `refresh`.
+- Gunakan access token pada header `Authorization: Bearer <access>` untuk request
+  admin. Kirim `{"refresh":"<refresh>"}` ke `POST /api/auth/token/refresh/` untuk
+  memperoleh access token baru.
+- `GET /api/kelola/dashboard/`
+- CRUD `/api/kelola/profil/`, `/api/kelola/pengurus/`,
+  `/api/kelola/program-layanan/`, `/api/kelola/berita/`, `/api/kelola/agenda/`,
+  dan `/api/kelola/tautan-terkait/`
+
+### Menjalankan frontend
+
+Jalankan backend di terminal pertama seperti di atas. Dari terminal kedua:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Frontend publik tersedia di `http://localhost:5173/`. Vite meneruskan permintaan
+`/api/` ke `http://127.0.0.1:8000`. Login dashboard menggunakan akun staf yang dibuat
+dengan `createsuperuser` atau akun Django lain yang memiliki permission model yang
+diperlukan. Perintah pemeriksaan frontend:
+
+```powershell
+npm.cmd run lint
+npm.cmd run build
+```
+
+Tidak ada instruksi Docker atau deployment pada tahap ini.
