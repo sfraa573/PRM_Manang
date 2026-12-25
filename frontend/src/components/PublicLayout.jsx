@@ -1,9 +1,10 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 
 const navigation = [
   { label: 'Beranda', to: '/', end: true },
   { label: 'Profil', to: '/profil' },
+  { label: 'Struktur', to: '/struktur-organisasi' },
   { label: 'Program', to: '/program' },
   { label: 'Berita', to: '/berita' },
   { label: 'Agenda', to: '/agenda' },
@@ -64,7 +65,7 @@ function Navbar() {
       </nav>
 
       <Link className="button button-green header-contact" to="/kontak">
-        Hubungi Kami <span aria-hidden="true">↗</span>
+        Hubungi Kami <span aria-hidden="true">â†—</span>
       </Link>
     </header>
   )
@@ -73,21 +74,27 @@ function Navbar() {
 function Footer() {
   return (
     <footer className="site-footer">
-      <div className="page-width footer-inner">
-        <Link className="brand footer-brand" to="/">
-          <span className="brand-mark" aria-hidden="true">M</span>
-          <span className="brand-copy">
-            <strong>PRM MANANG</strong>
-            <small>Pimpinan Ranting Muhammadiyah</small>
-          </span>
-        </Link>
-        <p>Informasi resmi PRM Manang.</p>
-        <div className="footer-links">
-          <a href="/admin/login/" className="footer-admin-link">Admin</a>
-          <button type="button" className="back-to-top back-to-top-button" onClick={() => window.scrollTo(0, 0)}>
-            Kembali ke atas ↑
-          </button>
-        </div>
+      <div className="page-width footer-main">
+        <section className="footer-identity" aria-label="Identitas PRM Manang">
+          <Link className="brand footer-brand" to="/" aria-label="PRM Manang, ke beranda">
+            <span className="brand-mark" aria-hidden="true">M</span>
+            <span className="brand-copy">
+              <strong>PRM MANANG</strong>
+              <small>Pimpinan Ranting Muhammadiyah</small>
+            </span>
+          </Link>
+          <p>Informasi resmi dan kegiatan PRM Manang.</p>
+        </section>
+
+        <nav className="footer-navigation" aria-label="Navigasi footer">
+          <h2>Jelajahi</h2>
+          <div className="footer-navigation-links">
+            {navigation.map(({ label, to, end }) => (
+              <NavLink key={to} to={to} end={end}>{label === 'Struktur' ? 'Struktur Organisasi' : label}</NavLink>
+            ))}
+          </div>
+        </nav>
+
       </div>
       <div className="page-width footer-bottom">
         <span>© {currentYear} PRM Manang</span>

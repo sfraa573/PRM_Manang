@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getAdminCollection, saveAdminRecord } from '../services/adminApi.js'
+import { deleteAdminRecord, getAdminCollection, saveAdminRecord } from '../services/adminApi.js'
 
 function formatMessageDate(value) {
   if (!value) return 'Waktu tidak tersedia'
@@ -20,6 +20,7 @@ export default function MessageInbox() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -64,6 +65,27 @@ export default function MessageInbox() {
       setError(updateError.message || 'Status pesan tidak dapat diperbarui.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function deleteSelectedMessage() {
+    if (!selected || deleting) return
+    const confirmed = window.confirm(`Hapus pesan dari ${selected.nama_pengirim}? Pesan yang dihapus tidak dapat dipulihkan.`)
+    if (!confirmed) return
+
+    setDeleting(true)
+    setError('')
+    setNotice('')
+    try {
+      await deleteAdminRecord('pesan', selected.id)
+      const remaining = messages.filter((message) => message.id !== selected.id)
+      setMessages(remaining)
+      setSelectedId(remaining[0]?.id ?? null)
+      setNotice('Pesan berhasil dihapus.')
+    } catch (deleteError) {
+      setError(deleteError.message || 'Pesan tidak dapat dihapus.')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -134,10 +156,18 @@ export default function MessageInbox() {
                 <button
                   className="admin-secondary-button"
                   type="button"
-                  disabled={saving}
+                  disabled={saving || deleting}
                   onClick={toggleReadStatus}
                 >
                   Tandai {selected.sudah_dibaca ? 'belum dibaca' : 'sudah dibaca'}
+                </button>
+                <button
+                  className="admin-secondary-button admin-danger-button"
+                  type="button"
+                  disabled={saving || deleting}
+                  onClick={deleteSelectedMessage}
+                >
+                  {deleting ? 'Menghapus...' : 'Hapus Pesan'}
                 </button>
               </div>
             </article>
