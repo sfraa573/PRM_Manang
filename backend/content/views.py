@@ -346,13 +346,14 @@ class PesanMasukCreateView(generics.CreateAPIView):
 class PesanMasukAdminViewSet(
     mixins.ListModelMixin,
     mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
     queryset = PesanMasuk.objects.all()
     serializer_class = PesanMasukAdminSerializer
     authentication_classes = (JWTAuthentication, SessionAuthentication)
     permission_classes = (IsAdminUser, AdminModelPermissions)
-    http_method_names = ('get', 'patch', 'head', 'options')
+    http_method_names = ('get', 'patch', 'delete', 'head', 'options')
 
     def get_serializer_class(self):
         if self.action in {'update', 'partial_update'}:

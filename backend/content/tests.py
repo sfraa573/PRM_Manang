@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -514,8 +515,10 @@ class PesanMasukAPITests(TestCase):
 
     def test_unauthenticated_visitor_cannot_manage_messages(self):
         response = self.client.get('/api/kelola/pesan/')
+        delete_response = self.client.delete(f'/api/kelola/pesan/{self.pesan.pk}/')
 
         self.assertEqual(response.status_code, 401)
+        self.assertEqual(delete_response.status_code, 401)
 
     def test_non_staff_cannot_manage_messages(self):
         non_staff = get_user_model().objects.create_user(
@@ -525,8 +528,27 @@ class PesanMasukAPITests(TestCase):
         self.client.force_login(non_staff)
 
         response = self.client.get('/api/kelola/pesan/')
+        delete_response = self.client.delete(f'/api/kelola/pesan/{self.pesan.pk}/')
 
         self.assertEqual(response.status_code, 403)
+        self.assertEqual(delete_response.status_code, 403)
+
+    def test_staff_without_delete_permission_cannot_delete_messages(self):
+        staff_user = get_user_model().objects.create_user(
+            username='messagestaff',
+            password='test-password',
+            is_staff=True,
+        )
+        staff_user.user_permissions.add(
+            Permission.objects.get(codename='view_pesanmasuk'),
+            Permission.objects.get(codename='change_pesanmasuk'),
+        )
+        self.client.force_login(staff_user)
+
+        response = self.client.delete(f'/api/kelola/pesan/{self.pesan.pk}/')
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(PesanMasuk.objects.filter(pk=self.pesan.pk).exists())
 
     def test_authenticated_admin_can_read_and_update_messages(self):
         admin_user = get_user_model().objects.create_superuser(
@@ -562,13 +584,12 @@ class PesanMasukAPITests(TestCase):
         )
         delete_response = self.client.delete(f'/api/kelola/pesan/{self.pesan.pk}/')
         create_response = self.client.post('/api/kelola/pesan/', {}, format='json')
-        self.pesan.refresh_from_db()
 
         self.assertEqual(content_update.status_code, 400)
         self.assertEqual(put_response.status_code, 405)
-        self.assertEqual(delete_response.status_code, 405)
+        self.assertEqual(delete_response.status_code, 204)
         self.assertEqual(create_response.status_code, 405)
-        self.assertEqual(self.pesan.isi, 'Isi pesan')
+        self.assertFalse(PesanMasuk.objects.filter(pk=self.pesan.pk).exists())
 
     def test_legacy_public_message_endpoint_remains_available(self):
         response = self.client.post(

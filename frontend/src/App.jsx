@@ -9,6 +9,7 @@ import DetailBerita from './pages/DetailBerita.jsx'
 import Home from './pages/Home.jsx'
 import Profil from './pages/Profil.jsx'
 import Program from './pages/Program.jsx'
+import StrukturOrganisasi from './pages/StrukturOrganisasi.jsx'
 
 const AdminDashboardPage = lazy(() => import('./admin/AdminDashboardPage.jsx'))
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage.jsx'))
@@ -45,6 +46,7 @@ function App() {
           <Route element={<PublicLayout />}>
             <Route index element={<Home />} />
             <Route path="profil" element={<Profil />} />
+            <Route path="struktur-organisasi" element={<StrukturOrganisasi />} />
             <Route path="program" element={<Program />} />
             <Route path="berita" element={<Berita />} />
             <Route path="berita/:slug" element={<DetailBerita />} />
