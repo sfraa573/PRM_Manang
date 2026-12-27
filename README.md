@@ -8,8 +8,8 @@ dapat dicantumkan setelah ada persetujuan pihak terkait.
 ## Status pengerjaan
 
 Project menyediakan backend Django REST Framework dan frontend React + Vite,
-termasuk login sesi Django dan dashboard admin. Docker dan deployment belum
-dikerjakan.
+termasuk dashboard pengurus dengan autentikasi JWT dan pengelolaan melalui Django
+Admin. Docker Compose tersedia untuk menjalankan frontend, API, dan PostgreSQL.
 
 ## Struktur repository
 
@@ -208,4 +208,38 @@ npm.cmd run lint
 npm.cmd run build
 ```
 
-Tidak ada instruksi Docker atau deployment pada tahap ini.
+### Menjalankan dengan Docker Compose
+
+Perlu Docker Desktop (atau Docker Engine dengan Compose v2). Dari direktori root:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+Frontend tersedia di `http://localhost:3000/`, API di `http://localhost:8000/`,
+dan Django Admin di `http://localhost:8000/admin/`. Migrasi basis data dijalankan
+otomatis saat container API mulai. Untuk membuat data contoh dan akun pengurus:
+
+```powershell
+docker compose exec api python manage.py seed_data
+docker compose exec api python manage.py createsuperuser
+```
+
+Untuk menguji persistensi, buat setidaknya satu data dan unggah gambar terlebih
+dahulu, lalu jalankan:
+
+```powershell
+docker compose down
+docker compose up -d
+docker compose exec api python manage.py shell -c "from content.models import Profil; print('Profil:', Profil.objects.count())"
+docker compose exec api sh -c "find /app/media -type f -print"
+```
+
+`postgres_data` menyimpan basis data dan `media_data` menyimpan unggahan. Perintah
+`docker compose down` tidak menghapus kedua volume tersebut; jangan gunakan
+`docker compose down -v` jika ingin mempertahankan data. Nilai credential default
+di Compose hanya untuk penggunaan lokal. Sebelum deployment publik, atur
+`DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD`, dan `MEDIA_URL` melalui environment;
+aktifkan kembali `SESSION_COOKIE_SECURE` dan `CSRF_COOKIE_SECURE` saat situs
+diakses melalui HTTPS.
