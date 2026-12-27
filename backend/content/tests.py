@@ -840,6 +840,13 @@ class AdminContentAPITests(TestCase):
     endpoint_payloads = (
         ('profil', {'nama': 'Profil API'}),
         ('pengurus', {'nama': 'Pengurus API', 'jabatan': 'Ketua', 'periode': '2025-2030'}),
+        ('majelis', {
+            'nama': 'Majelis API',
+            'deskripsi': 'Deskripsi majelis',
+            'ketua': 'Ketua Majelis',
+            'sekretaris': 'Sekretaris Majelis',
+            'anggota_1': 'Anggota Majelis',
+        }),
         ('program-layanan', {'nama': 'Program API', 'deskripsi': 'Deskripsi program'}),
         ('berita', {'judul': 'Berita API', 'isi': 'Isi berita'}),
         ('agenda', {'nama': 'Agenda API', 'mulai_pada': '2026-12-05T10:00:00+07:00'}),

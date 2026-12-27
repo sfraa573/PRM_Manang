@@ -45,6 +45,7 @@ from .serializers import (
     AdminLoginRequestSerializer,
     AdminLoginResponseSerializer,
     AdminSessionResponseSerializer,
+    AdminMajelisBidangSerializer,
     AdminPengurusSerializer,
     AdminProfilSerializer,
     AdminProgramLayananSerializer,
@@ -391,6 +392,11 @@ class AdminPengurusViewSet(AdminContentViewSet):
     serializer_class = AdminPengurusSerializer
 
 
+class AdminMajelisBidangViewSet(AdminContentViewSet):
+    queryset = MajelisBidang.objects.all()
+    serializer_class = AdminMajelisBidangSerializer
+
+
 class AdminProgramLayananViewSet(AdminContentViewSet):
     queryset = ProgramLayanan.objects.select_related('penanggung_jawab')
     serializer_class = AdminProgramLayananSerializer
@@ -429,6 +435,7 @@ class AdminDashboardView(APIView):
         model_groups = (
             (Profil, 'Profil', 'nama'),
             (Pengurus, 'Pengurus', 'nama'),
+            (MajelisBidang, 'Majelis dan Bidang', 'nama'),
             (ProgramLayanan, 'Program dan Layanan', 'nama'),
             (Berita, 'Berita', 'judul'),
             (Agenda, 'Agenda', 'nama'),

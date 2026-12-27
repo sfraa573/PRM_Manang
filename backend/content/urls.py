@@ -7,6 +7,7 @@ from .views import (
     AdminDashboardView,
     AdminLoginView,
     AdminLogoutView,
+    AdminMajelisBidangViewSet,
     AdminPengurusViewSet,
     AdminProfilViewSet,
     AdminProgramLayananViewSet,
@@ -41,6 +42,7 @@ public_router.register('tautan-terkait', TautanTerkaitViewSet, basename='tautan-
 admin_router = SimpleRouter()
 admin_router.register('profil', AdminProfilViewSet, basename='admin-profil')
 admin_router.register('pengurus', AdminPengurusViewSet, basename='admin-pengurus')
+admin_router.register('majelis', AdminMajelisBidangViewSet, basename='admin-majelis')
 admin_router.register('program-layanan', AdminProgramLayananViewSet, basename='admin-program-layanan')
 admin_router.register('berita', AdminBeritaViewSet, basename='admin-berita')
 admin_router.register('agenda', AdminAgendaViewSet, basename='admin-agenda')

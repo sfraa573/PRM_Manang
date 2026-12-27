@@ -20,6 +20,7 @@ const dashboardMenu = [
     icon: {
       profil: '◉',
       pengurus: '♧',
+      majelis: '♧',
       'program-layanan': '✳',
       berita: '▤',
       agenda: '▦',

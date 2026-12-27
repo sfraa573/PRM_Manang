@@ -100,6 +100,11 @@ class AdminPengurusSerializer(AdminContentSerializer):
         model = Pengurus
 
 
+class AdminMajelisBidangSerializer(AdminContentSerializer):
+    class Meta(AdminContentSerializer.Meta):
+        model = MajelisBidang
+
+
 class AdminProgramLayananSerializer(AdminContentSerializer):
     gambar = AbsoluteImageField(required=False)
 
