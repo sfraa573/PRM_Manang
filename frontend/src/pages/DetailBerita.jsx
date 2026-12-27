@@ -20,7 +20,7 @@ export default function DetailBerita() {
             <span className="news-date">{formatDate(item.published_at || item.created_at)}</span>
             <h1>{item.judul}</h1>
             {item.ringkasan && <p className="detail-summary">{item.ringkasan}</p>}
-            <div className="detail-body">{item.isi}</div>
+            <div className="detail-body" dangerouslySetInnerHTML={{ __html: item.isi || '' }} />
             {item.penulis && <p className="detail-meta">Penulis: {item.penulis}</p>}
           </div>
         </article>

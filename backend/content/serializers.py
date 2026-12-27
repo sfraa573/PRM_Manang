@@ -109,6 +109,7 @@ class AdminProgramLayananSerializer(AdminContentSerializer):
 
 class AdminBeritaSerializer(AdminContentSerializer):
     gambar = AbsoluteImageField(required=False)
+    isi = serializers.CharField()
 
     class Meta(AdminContentSerializer.Meta):
         model = Berita
@@ -242,6 +243,7 @@ class ProgramLayananSerializer(serializers.ModelSerializer):
 
 class BeritaSerializer(serializers.ModelSerializer):
     gambar = AbsoluteImageField(read_only=True)
+    isi = serializers.CharField(read_only=True)
 
     class Meta:
         model = Berita

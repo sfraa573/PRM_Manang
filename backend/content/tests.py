@@ -6,14 +6,15 @@ from tempfile import TemporaryDirectory
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import AnonymousUser, Permission
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.utils import timezone as django_timezone
+from django_ckeditor_5.widgets import CKEditor5Widget
 from PIL import Image
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -146,6 +147,21 @@ class ContentModelValidationTests(TestCase):
         for field in ('ketua', 'sekretaris', 'anggota_1', 'anggota_2', 'anggota_3'):
             with self.subTest(field=field):
                 self.assertIn(field, form.base_fields)
+
+    def test_news_admin_form_uses_configured_rich_text_editor(self):
+        request = RequestFactory().get('/admin/')
+        request.user = AnonymousUser()
+        form = admin.site._registry[Berita].get_form(request)
+
+        self.assertIsInstance(form.base_fields['isi'].widget, CKEditor5Widget)
+        self.assertEqual(
+            form.base_fields['isi'].widget.config['toolbar'],
+            [
+                'heading', '|', 'bold', 'italic', 'underline', '|',
+                'bulletedList', 'numberedList', '|',
+                'link', 'blockQuote', '|', 'undo', 'redo',
+            ],
+        )
 
 
 class PublicAPITests(TestCase):
@@ -367,6 +383,15 @@ class PublicAPITests(TestCase):
         self.assertEqual(dummy_detail.status_code, 404)
         self.assertEqual(pk_detail.status_code, 404)
         self.assertNotIn(future.pk, listed_ids)
+
+    def test_news_api_preserves_rich_text_html(self):
+        html_content = '<h2>Informasi</h2><p>Berita <strong>penting</strong>.</p>'
+        berita = self.create_news('Berita HTML', isi=html_content)
+
+        response = self.client.get(f'/api/berita/{berita.slug}/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['isi'], html_content)
 
     def test_news_pagination_supports_page_numbers(self):
         for index in range(7):
@@ -812,6 +837,7 @@ class AdminContentAPITests(TestCase):
             image_buffer.getvalue(),
             content_type='image/png',
         )
+        html_content = '<p>Isi <strong>berita</strong>.</p>'
 
         with TemporaryDirectory() as media_root:
             with override_settings(MEDIA_ROOT=media_root):
@@ -819,7 +845,7 @@ class AdminContentAPITests(TestCase):
                     '/api/kelola/berita/',
                     {
                         'judul': 'Berita dengan sampul',
-                        'isi': 'Isi berita.',
+                        'isi': html_content,
                         'status': PublicationStatus.PUBLISHED,
                         'published_at': django_timezone.now().isoformat(),
                         'gambar': image,
@@ -835,6 +861,7 @@ class AdminContentAPITests(TestCase):
 
         self.assertEqual(detail.status_code, 200)
         self.assertTrue(detail.data['gambar'].startswith('http://testserver/media/'))
+        self.assertEqual(detail.data['isi'], html_content)
 
     def test_all_public_image_fields_return_absolute_urls(self):
         image_buffer = BytesIO()

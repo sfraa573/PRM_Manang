@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.text import slugify
+from django_ckeditor_5.fields import CKEditor5Field
 
 
 def _unique_slug(instance, source):
@@ -175,7 +176,7 @@ class Berita(PublishableModel):
     judul = models.CharField('judul', max_length=200)
     slug = models.SlugField('slug', max_length=255, unique=True, blank=True)
     ringkasan = models.CharField('ringkasan', max_length=300, blank=True)
-    isi = models.TextField('isi berita')
+    isi = CKEditor5Field('isi berita', config_name='default')
     gambar_url = models.URLField('URL gambar sampul', blank=True)
     gambar = models.ImageField('gambar sampul', upload_to='berita/', blank=True)
     penulis = models.ForeignKey(

@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { NewsImage, ResourceNotice, SectionHeading } from '../components/PublicContent.jsx'
-import { formatDate } from '../utils/date.js'
+import { NewsCard, NewsImage, ResourceNotice, SectionHeading } from '../components/PublicContent.jsx'
+import { compareAgendaStartTimes, formatDate, getJakartaDateKey } from '../utils/date.js'
 import { usePublicCollection } from '../hooks/usePublicData.js'
+import { stripHtml } from '../utils/text.js'
 import '../App.css'
 
 export default function Home() {
@@ -10,6 +12,16 @@ export default function Home() {
   const newsResource = usePublicCollection('berita')
   const agendaResource = usePublicCollection('agenda')
   const profile = profileResource.items[0]
+  const [today] = useState(() => getJakartaDateKey(new Date()))
+  const upcomingAgendas = agendaResource.items
+    .filter((item) => getJakartaDateKey(item.mulai_pada) >= today)
+    .sort(compareAgendaStartTimes)
+  const showingAgendaHistory = upcomingAgendas.length === 0
+  const homeAgendas = showingAgendaHistory
+    ? agendaResource.items
+      .filter((item) => getJakartaDateKey(item.mulai_pada) < today)
+      .sort((first, second) => compareAgendaStartTimes(second, first))
+    : upcomingAgendas
 
   return (
     <>
@@ -51,7 +63,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="program-section section-space">
+      <section className="program-section home-program-section section-space">
         <div className="page-width">
           <div className="section-row">
             <SectionHeading
@@ -77,7 +89,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="news-section section-space">
+      <section className="news-section home-news-section section-space">
         <div className="page-width">
           <div className="section-row">
             <SectionHeading
@@ -88,23 +100,34 @@ export default function Home() {
             <Link className="text-link section-side-link" to="/berita">Lihat semua <span aria-hidden="true">↗</span></Link>
           </div>
           <ResourceNotice resource={newsResource} />
-          {!newsResource.loading && !newsResource.error && newsResource.items.length > 0 && (
-            <Link className="featured-news featured-news-link" to={`/berita/${newsResource.items[0].slug}`}>
+          {!newsResource.loading && !newsResource.error && newsResource.items.length === 1 && (
+            <Link
+              className="featured-news featured-news-link home-featured-news"
+              to={`/berita/${newsResource.items[0].slug}`}
+            >
               <NewsImage item={newsResource.items[0]} featured />
               <div className="featured-news-copy">
                 <span className="news-date">
                   {formatDate(newsResource.items[0].published_at || newsResource.items[0].created_at)}
                 </span>
                 <h3>{newsResource.items[0].judul}</h3>
-                <p>{newsResource.items[0].ringkasan || newsResource.items[0].isi || 'Ringkasan berita belum tersedia.'}</p>
+                <p>
+                  {stripHtml(newsResource.items[0].ringkasan || newsResource.items[0].isi || '')
+                    || 'Ringkasan berita belum tersedia.'}
+                </p>
                 <span className="text-link">Baca berita <span aria-hidden="true">↗</span></span>
               </div>
             </Link>
           )}
+          {!newsResource.loading && !newsResource.error && newsResource.items.length > 1 && (
+            <div className={`home-news-grid${newsResource.items.length === 2 ? ' home-news-grid-two' : ''}`}>
+              {newsResource.items.slice(0, 3).map((item) => <NewsCard item={item} key={item.id} />)}
+            </div>
+          )}
         </div>
       </section>
 
-      <section className="agenda-section section-space">
+      <section className="agenda-section home-agenda-section section-space">
         <div className="page-width agenda-layout">
           <div className="agenda-intro">
             <SectionHeading
@@ -116,13 +139,14 @@ export default function Home() {
           </div>
           <div className="agenda-list">
             <ResourceNotice resource={agendaResource} />
-            {!agendaResource.loading && !agendaResource.error && agendaResource.items.slice(0, 2).map((item) => (
+            {!agendaResource.loading && !agendaResource.error && homeAgendas.slice(0, 2).map((item) => (
               <Link className="agenda-card agenda-card-link" key={item.id} to={`/agenda/${item.id}`}>
                 <div className="agenda-date">
                   <span>{formatDate(item.mulai_pada, { day: '2-digit' })}</span>
                   <small>{formatDate(item.mulai_pada, { month: 'short' })}</small>
                 </div>
                 <div className="agenda-copy">
+                  {showingAgendaHistory && <span className="agenda-status-badge">Terlaksana</span>}
                   <span className="agenda-time">{formatDate(item.mulai_pada, { hour: '2-digit', minute: '2-digit' })}</span>
                   <h3>{item.nama}</h3>
                   <p>{item.deskripsi || 'Deskripsi kegiatan belum tersedia.'}</p>

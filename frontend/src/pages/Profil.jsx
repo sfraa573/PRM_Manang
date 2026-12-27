@@ -16,7 +16,14 @@ export default function Profil() {
             description={profile?.tagline || 'Mengenal profil dan arah gerak organisasi.'}
           />
           <ResourceNotice resource={profileResource} />
-          {profile?.logo_url && <img className="profile-logo" src={profile.logo_url} alt={`Logo ${profile.nama || 'PRM Manang'}`} />}
+          {profile && (
+            <img
+              className="profile-logo"
+              src={profile.logo_url || '/logo-muhammadiyah.webp'}
+              alt={`Logo ${profile.nama || 'PRM Manang'}`}
+              loading="lazy"
+            />
+          )}
           <div className="profile-about">
             <h3>Tentang organisasi</h3>
             <p>{profile?.tentang || 'Informasi tentang organisasi belum tersedia.'}</p>

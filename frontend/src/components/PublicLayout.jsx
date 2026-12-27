@@ -23,7 +23,7 @@ function Navbar() {
   return (
     <header className="site-header">
       <Link className="brand" to="/" aria-label="PRM Manang, ke beranda" onClick={closeMenu}>
-        <span className="brand-mark" aria-hidden="true">M</span>
+        <img className="brand-mark" src="/logo-muhammadiyah.webp" alt="Logo Muhammadiyah" />
         <span className="brand-copy">
           <strong>PRM MANANG</strong>
           <small>Pimpinan Ranting Muhammadiyah</small>
@@ -65,7 +65,7 @@ function Navbar() {
       </nav>
 
       <Link className="button button-green header-contact" to="/kontak">
-        Hubungi Kami <span aria-hidden="true">â†—</span>
+        Hubungi Kami <span aria-hidden="true">↗</span>
       </Link>
     </header>
   )
@@ -77,7 +77,7 @@ function Footer() {
       <div className="page-width footer-main">
         <section className="footer-identity" aria-label="Identitas PRM Manang">
           <Link className="brand footer-brand" to="/" aria-label="PRM Manang, ke beranda">
-            <span className="brand-mark" aria-hidden="true">M</span>
+            <img className="brand-mark" src="/logo-muhammadiyah.webp" alt="Logo Muhammadiyah" />
             <span className="brand-copy">
               <strong>PRM MANANG</strong>
               <small>Pimpinan Ranting Muhammadiyah</small>
