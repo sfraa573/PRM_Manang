@@ -30,6 +30,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from .models import (
     Agenda,
     Berita,
+    MajelisBidang,
     Pengurus,
     PesanMasuk,
     Profil,
@@ -51,6 +52,7 @@ from .serializers import (
     AgendaSerializer,
     BeritaSerializer,
     CsrfTokenResponseSerializer,
+    MajelisBidangSerializer,
     PengurusSerializer,
     PesanMasukAdminSerializer,
     PesanReadStatusSerializer,
@@ -233,6 +235,11 @@ class ProfilViewSet(PublishedReadOnlyModelViewSet):
 class PengurusViewSet(PublishedReadOnlyModelViewSet):
     queryset = Pengurus.objects.all()
     serializer_class = PengurusSerializer
+
+
+class MajelisBidangViewSet(PublishedReadOnlyModelViewSet):
+    queryset = MajelisBidang.objects.all()
+    serializer_class = MajelisBidangSerializer
 
 
 class ProgramLayananViewSet(PublishedReadOnlyModelViewSet):

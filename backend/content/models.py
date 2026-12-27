@@ -119,6 +119,25 @@ class Pengurus(PublishableModel):
         return f'{self.nama} - {self.jabatan}'
 
 
+class MajelisBidang(PublishableModel):
+    nama = models.CharField('nama', max_length=150)
+    deskripsi = models.TextField('deskripsi', blank=True)
+    ketua = models.CharField('ketua', max_length=150, blank=True)
+    sekretaris = models.CharField('sekretaris', max_length=150, blank=True)
+    anggota_1 = models.CharField('anggota 1', max_length=150, blank=True)
+    anggota_2 = models.CharField('anggota 2', max_length=150, blank=True)
+    anggota_3 = models.CharField('anggota 3', max_length=150, blank=True)
+    urutan = models.PositiveIntegerField('urutan tampilan', default=0)
+
+    class Meta:
+        verbose_name = 'majelis dan bidang'
+        verbose_name_plural = 'majelis dan bidang'
+        ordering = ['urutan', 'id']
+
+    def __str__(self):
+        return self.nama
+
+
 class ProgramLayanan(PublishableModel):
     nama = models.CharField('nama program/layanan', max_length=180)
     slug = models.SlugField('slug', max_length=255, unique=True, blank=True)

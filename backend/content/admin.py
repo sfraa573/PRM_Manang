@@ -1,6 +1,15 @@
 from django.contrib import admin
 
-from .models import Agenda, Berita, Pengurus, PesanMasuk, Profil, ProgramLayanan, TautanTerkait
+from .models import (
+    Agenda,
+    Berita,
+    MajelisBidang,
+    Pengurus,
+    PesanMasuk,
+    Profil,
+    ProgramLayanan,
+    TautanTerkait,
+)
 
 
 @admin.register(Profil)
@@ -16,6 +25,22 @@ class PengurusAdmin(admin.ModelAdmin):
     list_filter = ('status', 'periode', 'is_dummy')
     search_fields = ('nama', 'jabatan', 'periode')
     ordering = ('urutan', 'nama')
+
+
+@admin.register(MajelisBidang)
+class MajelisBidangAdmin(admin.ModelAdmin):
+    list_display = ('nama', 'status', 'urutan', 'is_dummy', 'updated_at')
+    list_filter = ('status', 'is_dummy')
+    search_fields = ('nama', 'deskripsi')
+    ordering = ('urutan', 'id')
+    fieldsets = (
+        (None, {'fields': ('nama', 'urutan', 'deskripsi')}),
+        (
+            'Susunan Pengurus',
+            {'fields': ('ketua', 'sekretaris', ('anggota_1', 'anggota_2', 'anggota_3'))},
+        ),
+        ('Publikasi', {'fields': ('status', 'is_dummy')}),
+    )
 
 
 @admin.register(ProgramLayanan)

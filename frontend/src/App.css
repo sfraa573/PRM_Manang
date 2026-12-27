@@ -702,6 +702,19 @@ section[id] {
   padding: 18px;
 }
 
+.organization-majelis-person-line {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.organization-majelis-members ol {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+
 .organization-role-group + .organization-role-group {
   padding-top: 14px;
   border-top: 1px solid rgba(6, 72, 61, 0.1);

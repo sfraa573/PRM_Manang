@@ -12,6 +12,7 @@ from .views import (
     AdminProgramLayananViewSet,
     AdminSessionView,
     AdminTautanTerkaitViewSet,
+    MajelisBidangViewSet,
     AgendaViewSet,
     BeritaViewSet,
     CsrfTokenView,
@@ -29,6 +30,7 @@ from .views import (
 public_router = SimpleRouter()
 public_router.register('profil', ProfilViewSet, basename='profil')
 public_router.register('pengurus', PengurusViewSet, basename='pengurus')
+public_router.register('majelis', MajelisBidangViewSet, basename='majelis')
 public_router.register('layanan', ProgramLayananViewSet, basename='layanan')
 public_router.register('program-layanan', ProgramLayananViewSet, basename='program-layanan')
 public_router.register('berita', BeritaViewSet, basename='berita')

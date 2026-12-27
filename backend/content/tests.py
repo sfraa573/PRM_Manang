@@ -21,6 +21,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .models import (
     Agenda,
     Berita,
+    MajelisBidang,
     Pengurus,
     PesanMasuk,
     Profil,
@@ -129,6 +130,7 @@ class ContentModelValidationTests(TestCase):
         for model in (
             Profil,
             Pengurus,
+            MajelisBidang,
             ProgramLayanan,
             Berita,
             Agenda,
@@ -138,11 +140,19 @@ class ContentModelValidationTests(TestCase):
             with self.subTest(model=model.__name__):
                 self.assertIn(model, admin.site._registry)
 
+    def test_majelis_admin_form_includes_all_officer_fields(self):
+        form = admin.site._registry[MajelisBidang].get_form(None)
+
+        for field in ('ketua', 'sekretaris', 'anggota_1', 'anggota_2', 'anggota_3'):
+            with self.subTest(field=field):
+                self.assertIn(field, form.base_fields)
+
 
 class PublicAPITests(TestCase):
     public_list_urls = (
         '/api/profil/',
         '/api/pengurus/',
+        '/api/majelis/',
         '/api/layanan/',
         '/api/berita/',
         '/api/agenda/',
@@ -172,6 +182,26 @@ class PublicAPITests(TestCase):
             nama='Pengurus dummy',
             jabatan='Anggota',
             periode='2025-2030',
+            status=published,
+            is_dummy=True,
+        )
+
+        MajelisBidang.objects.create(
+            nama='Majelis publik',
+            ketua='Ketua Majelis',
+            sekretaris='Sekretaris Majelis',
+            anggota_1='Anggota Satu',
+            anggota_2='Anggota Dua',
+            anggota_3='Anggota Tiga',
+            urutan=2,
+            status=published,
+        )
+        MajelisBidang.objects.create(
+            nama='Majelis draft',
+            status=draft,
+        )
+        MajelisBidang.objects.create(
+            nama='Majelis dummy',
             status=published,
             is_dummy=True,
         )
@@ -267,6 +297,35 @@ class PublicAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIsInstance(response.data, dict)
         self.assertEqual(response.data['nama'], 'Profil publik')
+
+    def test_majelis_endpoint_orders_items_by_order_then_id(self):
+        MajelisBidang.objects.create(
+            nama='Bidang urutan pertama',
+            urutan=1,
+            status=PublicationStatus.PUBLISHED,
+        )
+        MajelisBidang.objects.create(
+            nama='Bidang urutan kedua',
+            urutan=2,
+            status=PublicationStatus.PUBLISHED,
+        )
+
+        response = self.client.get('/api/majelis/')
+
+        self.assertEqual(
+            [item['nama'] for item in response.data],
+            ['Bidang urutan pertama', 'Majelis publik', 'Bidang urutan kedua'],
+        )
+
+    def test_majelis_endpoint_includes_structured_officer_fields(self):
+        response = self.client.get('/api/majelis/')
+        majelis = next(item for item in response.data if item['nama'] == 'Majelis publik')
+
+        self.assertEqual(majelis['ketua'], 'Ketua Majelis')
+        self.assertEqual(majelis['sekretaris'], 'Sekretaris Majelis')
+        self.assertEqual(majelis['anggota_1'], 'Anggota Satu')
+        self.assertEqual(majelis['anggota_2'], 'Anggota Dua')
+        self.assertEqual(majelis['anggota_3'], 'Anggota Tiga')
 
     def test_program_detail_uses_slug_not_primary_key(self):
         program = ProgramLayanan.objects.get(nama='Program publik')

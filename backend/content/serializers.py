@@ -5,6 +5,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import (
     Agenda,
     Berita,
+    MajelisBidang,
     Pengurus,
     PesanMasuk,
     Profil,
@@ -190,6 +191,25 @@ class PengurusSerializer(serializers.ModelSerializer):
             'biografi',
             'foto_url',
             'foto',
+            'urutan',
+            'status',
+            'created_at',
+            'updated_at',
+        )
+
+
+class MajelisBidangSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MajelisBidang
+        fields = (
+            'id',
+            'nama',
+            'deskripsi',
+            'ketua',
+            'sekretaris',
+            'anggota_1',
+            'anggota_2',
+            'anggota_3',
             'urutan',
             'status',
             'created_at',

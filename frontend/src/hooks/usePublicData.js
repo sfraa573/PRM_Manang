@@ -32,6 +32,10 @@ export function usePublicCollection(resource) {
   return state
 }
 
+export function useMajelis() {
+  return usePublicCollection('majelis')
+}
+
 export function usePublicItem(resource, id) {
   const [state, setState] = useState({ item: null, loading: true, error: '' })
 
