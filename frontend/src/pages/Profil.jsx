@@ -1,10 +1,13 @@
-﻿import { ResourceNotice, SectionHeading } from '../components/PublicContent.jsx'
+﻿import { Link } from 'react-router-dom'
+import { ResourceNotice, SectionHeading } from '../components/PublicContent.jsx'
 import { usePublicCollection } from '../hooks/usePublicData.js'
+import { useDocumentMeta } from '../utils/seo.js'
 import '../App.css'
 
 export default function Profil() {
   const profileResource = usePublicCollection('profil')
   const profile = profileResource.items[0]
+  useDocumentMeta(profile?.nama || 'Profil', profile?.tagline || 'Profil, sejarah, visi, dan misi PRM Manang.')
 
   return (
     <section className="profile-section section-space">
@@ -62,6 +65,11 @@ export default function Profil() {
             </dl>
           </article>
         </div>
+      </div>
+      <div className="page-width profile-structure-link">
+        <Link className="button button-outline" to="/struktur-organisasi">
+          Lihat Struktur Organisasi <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </section>
   )

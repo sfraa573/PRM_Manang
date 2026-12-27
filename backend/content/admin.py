@@ -11,12 +11,22 @@ from .models import (
     TautanTerkait,
 )
 
+admin.site.site_header = 'Admin Website PRM Manang'
+admin.site.site_title = 'Admin PRM Manang'
+admin.site.index_title = 'Pengelolaan Konten PRM Manang'
+
 
 @admin.register(Profil)
 class ProfilAdmin(admin.ModelAdmin):
     list_display = ('nama', 'status', 'is_dummy', 'updated_at')
     list_filter = ('status', 'is_dummy')
     search_fields = ('nama', 'alamat', 'email')
+
+    def has_add_permission(self, request):
+        return super().has_add_permission(request) and not Profil.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Pengurus)
@@ -48,6 +58,8 @@ class ProgramLayananAdmin(admin.ModelAdmin):
     list_display = ('nama', 'penanggung_jawab', 'status', 'urutan', 'is_dummy')
     list_filter = ('status', 'is_dummy')
     search_fields = ('nama', 'ringkasan', 'deskripsi')
+    prepopulated_fields = {'slug': ('nama',)}
+    date_hierarchy = 'created_at'
     ordering = ('urutan', 'nama')
 
 
@@ -56,6 +68,7 @@ class BeritaAdmin(admin.ModelAdmin):
     list_display = ('judul', 'penulis', 'status', 'published_at', 'is_dummy')
     list_filter = ('status', 'is_dummy')
     search_fields = ('judul', 'ringkasan', 'isi', 'penulis__nama')
+    prepopulated_fields = {'slug': ('judul',)}
     date_hierarchy = 'created_at'
 
 
@@ -72,8 +85,27 @@ class PesanMasukAdmin(admin.ModelAdmin):
     list_display = ('subjek', 'nama_pengirim', 'email', 'sudah_dibaca', 'created_at', 'is_dummy')
     list_filter = ('sudah_dibaca', 'is_dummy')
     search_fields = ('nama_pengirim', 'email', 'subjek', 'isi')
-    readonly_fields = ('created_at', 'updated_at')
+    readonly_fields = (
+        'nama_pengirim',
+        'email',
+        'telepon',
+        'subjek',
+        'isi',
+        'sudah_dibaca',
+        'is_dummy',
+        'created_at',
+        'updated_at',
+    )
     date_hierarchy = 'created_at'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(TautanTerkait)

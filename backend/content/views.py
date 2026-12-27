@@ -271,7 +271,7 @@ class BeritaViewSet(PublishedReadOnlyModelViewSet):
     search_fields = ('judul', 'isi')
 
     def get_queryset(self):
-        return super().get_queryset().filter(published_at__lte=timezone.now())
+        return Berita.objects.published().select_related('penulis')
 
 
 @extend_schema_view(

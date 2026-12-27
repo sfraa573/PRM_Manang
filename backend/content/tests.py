@@ -72,6 +72,35 @@ class ContentModelValidationTests(TestCase):
         berita.refresh_from_db()
         self.assertEqual(berita.slug, 'berita-contoh')
 
+    def test_published_news_queryset_excludes_drafts_dummy_and_future(self):
+        now = django_timezone.now()
+        published = Berita.objects.create(
+            judul='Berita Terbit',
+            isi='Isi',
+            status=PublicationStatus.PUBLISHED,
+            published_at=now,
+        )
+        Berita.objects.create(
+            judul='Berita Draft',
+            isi='Isi',
+            published_at=now,
+        )
+        Berita.objects.create(
+            judul='Berita Dummy',
+            isi='Isi',
+            status=PublicationStatus.PUBLISHED,
+            published_at=now,
+            is_dummy=True,
+        )
+        Berita.objects.create(
+            judul='Berita Terjadwal',
+            isi='Isi',
+            status=PublicationStatus.PUBLISHED,
+            published_at=now + timedelta(days=1),
+        )
+
+        self.assertEqual(list(Berita.objects.published()), [published])
+
     def test_existing_image_urls_are_preserved(self):
         profile = Profil.objects.create(
             nama='Profil',
@@ -162,6 +191,50 @@ class ContentModelValidationTests(TestCase):
                 'link', 'blockQuote', '|', 'undo', 'redo',
             ],
         )
+
+    def test_admin_branding_and_model_admin_policies(self):
+        self.assertEqual(admin.site.site_header, 'Admin Website PRM Manang')
+        self.assertEqual(admin.site.site_title, 'Admin PRM Manang')
+        self.assertEqual(admin.site.index_title, 'Pengelolaan Konten PRM Manang')
+
+        request = RequestFactory().get('/admin/')
+        request.user = get_user_model().objects.create_superuser(
+            username='adminpolicy',
+            email='adminpolicy@example.com',
+            password='test-password',
+        )
+
+        profile_admin = admin.site._registry[Profil]
+        self.assertTrue(profile_admin.has_add_permission(request))
+        profile = Profil.objects.create(nama='Profil PRM Manang')
+        self.assertFalse(profile_admin.has_add_permission(request))
+        self.assertFalse(profile_admin.has_delete_permission(request, profile))
+
+        berita_admin = admin.site._registry[Berita]
+        self.assertEqual(berita_admin.prepopulated_fields, {'slug': ('judul',)})
+        self.assertEqual(berita_admin.date_hierarchy, 'created_at')
+
+        program_admin = admin.site._registry[ProgramLayanan]
+        self.assertEqual(program_admin.prepopulated_fields, {'slug': ('nama',)})
+        self.assertEqual(program_admin.date_hierarchy, 'created_at')
+
+        pesan_admin = admin.site._registry[PesanMasuk]
+        self.assertFalse(pesan_admin.has_add_permission(request))
+        self.assertFalse(pesan_admin.has_change_permission(request))
+        self.assertFalse(pesan_admin.has_delete_permission(request))
+        for field in (
+            'nama_pengirim',
+            'email',
+            'telepon',
+            'subjek',
+            'isi',
+            'sudah_dibaca',
+            'is_dummy',
+            'created_at',
+            'updated_at',
+        ):
+            with self.subTest(field=field):
+                self.assertIn(field, pesan_admin.readonly_fields)
 
 
 class PublicAPITests(TestCase):
@@ -591,6 +664,24 @@ class PesanMasukAPITests(TestCase):
         self.assertFalse(pesan.is_dummy)
         self.assertNotIn('sudah_dibaca', response.data)
         self.assertNotIn('is_dummy', response.data)
+
+    def test_public_message_requires_ten_non_whitespace_characters(self):
+        payload = {
+            'nama_pengirim': 'Pengunjung',
+            'subjek': 'Pertanyaan',
+            'isi': ' 123456789 ',
+        }
+        short_response = self.client.post('/api/pesan/', payload, format='json')
+        self.assertEqual(short_response.status_code, 400)
+        self.assertIn('isi', short_response.data)
+
+        payload['isi'] = ' 1234567890 '
+        valid_response = self.client.post('/api/pesan/', payload, format='json')
+        self.assertEqual(valid_response.status_code, 201)
+        self.assertEqual(
+            PesanMasuk.objects.get(pk=valid_response.data['id']).isi,
+            '1234567890',
+        )
 
     def test_public_message_endpoint_does_not_allow_reading_messages(self):
         response = self.client.get('/api/pesan/')

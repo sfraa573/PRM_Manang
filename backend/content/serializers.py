@@ -295,6 +295,15 @@ class PesanMasukSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ('id', 'created_at')
 
+    def validate_pesan(self, value):
+        pesan = value.strip()
+        if len(pesan) < 10:
+            raise serializers.ValidationError('Pesan harus berisi minimal 10 karakter.')
+        return pesan
+
+    def validate_isi(self, value):
+        return self.validate_pesan(value)
+
 
 class PesanMasukAdminSerializer(serializers.ModelSerializer):
     class Meta:

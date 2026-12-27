@@ -1,5 +1,6 @@
 ﻿import { ResourceNotice, SectionHeading } from '../components/PublicContent.jsx'
 import { useMajelis, usePublicCollection } from '../hooks/usePublicData.js'
+import { useDocumentMeta } from '../utils/seo.js'
 import '../App.css'
 
 const leadershipRoles = ['Ketua', 'Wakil Ketua 1', 'Wakil Ketua 2', 'Sekretaris 1', 'Sekretaris 2', 'Bendahara 1', 'Bendahara 2']
@@ -135,6 +136,7 @@ function MajelisCard({ majelis, people, index }) {
 export default function StrukturOrganisasi() {
   const peopleResource = usePublicCollection('pengurus')
   const majelisResource = useMajelis()
+  useDocumentMeta('Struktur Organisasi', 'Susunan pimpinan, pengurus, majelis, dan bidang PRM Manang.')
   const majelisDefinitions = majelisResource.items.map((majelis) => majelis.nama)
   const leaders = []
   const majelisPeople = new Map(majelisDefinitions.map((name) => [name, []]))

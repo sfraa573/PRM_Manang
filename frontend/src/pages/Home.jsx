@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { NewsCard, NewsImage, ResourceNotice, SectionHeading } from '../components/PublicContent.jsx'
 import { compareAgendaStartTimes, formatDate, getJakartaDateKey } from '../utils/date.js'
 import { usePublicCollection } from '../hooks/usePublicData.js'
+import { useDocumentMeta } from '../utils/seo.js'
 import { stripHtml } from '../utils/text.js'
 import '../App.css'
 
@@ -12,6 +13,13 @@ export default function Home() {
   const newsResource = usePublicCollection('berita')
   const agendaResource = usePublicCollection('agenda')
   const profile = profileResource.items[0]
+  const statistics = [1, 2, 3]
+    .map((index) => ({
+      label: profile?.[`statistik_${index}_label`],
+      value: profile?.[`statistik_${index}_nilai`],
+    }))
+    .filter(({ value }) => String(value ?? '').trim())
+  useDocumentMeta('Beranda', profile?.tagline || 'Informasi profil, program, berita, dan agenda PRM Manang.')
   const [today] = useState(() => getJakartaDateKey(new Date()))
   const upcomingAgendas = agendaResource.items
     .filter((item) => getJakartaDateKey(item.mulai_pada) >= today)
@@ -62,6 +70,17 @@ export default function Home() {
           <span className="visual-caption">Bersama membangun umat</span>
         </div>
       </section>
+
+      {statistics.length > 0 && (
+        <section className="home-statistics page-width" aria-label="Angka penting PRM Manang">
+          {statistics.map(({ label, value }, index) => (
+            <article className="home-stat-card" key={`stat-${index + 1}`}>
+              <strong>{value}</strong>
+              <span>{label || 'Angka penting'}</span>
+            </article>
+          ))}
+        </section>
+      )}
 
       <section className="program-section home-program-section section-space">
         <div className="page-width">
@@ -139,7 +158,7 @@ export default function Home() {
           </div>
           <div className="agenda-list">
             <ResourceNotice resource={agendaResource} />
-            {!agendaResource.loading && !agendaResource.error && homeAgendas.slice(0, 2).map((item) => (
+            {!agendaResource.loading && !agendaResource.error && homeAgendas.slice(0, 3).map((item) => (
               <Link className="agenda-card agenda-card-link" key={item.id} to={`/agenda/${item.id}`}>
                 <div className="agenda-date">
                   <span>{formatDate(item.mulai_pada, { day: '2-digit' })}</span>

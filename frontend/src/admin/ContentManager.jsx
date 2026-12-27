@@ -137,6 +137,9 @@ function RecordForm({ resource, record, relationOptions, onClose, onSave }) {
 export default function ContentManager({ resource }) {
   const [items, setItems] = useState([])
   const [relationOptions, setRelationOptions] = useState({})
+  const [relationsLoading, setRelationsLoading] = useState(() => (
+    resource.fields.some((field) => field.type === 'relation')
+  ))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -169,6 +172,9 @@ export default function ContentManager({ resource }) {
       })
       .catch((loadError) => {
         if (active) setError(loadError.message || 'Pilihan relasi tidak dapat dimuat.')
+      })
+      .finally(() => {
+        if (active) setRelationsLoading(false)
       })
 
     return () => {
@@ -251,6 +257,7 @@ export default function ContentManager({ resource }) {
 
       {notice && <p className="admin-success-notice" role="status">{notice}</p>}
       {error && <p className="admin-form-error" role="alert">{error}</p>}
+      {relationsLoading && <p className="admin-loading" role="status">Memuat pilihan relasi...</p>}
       {loading ? (
         <p className="admin-loading">Memuat data...</p>
       ) : items.length === 0 ? (

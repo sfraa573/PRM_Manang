@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from django.utils.text import slugify
 from django_ckeditor_5.fields import CKEditor5Field
 
@@ -48,6 +49,15 @@ class PublishableModel(TimestampedModel):
 
     class Meta:
         abstract = True
+
+
+class BeritaQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(
+            status=PublicationStatus.PUBLISHED,
+            is_dummy=False,
+            published_at__lte=timezone.now(),
+        )
 
 
 class Profil(PublishableModel):
@@ -173,6 +183,8 @@ class ProgramLayanan(PublishableModel):
 
 
 class Berita(PublishableModel):
+    objects = BeritaQuerySet.as_manager()
+
     judul = models.CharField('judul', max_length=200)
     slug = models.SlugField('slug', max_length=255, unique=True, blank=True)
     ringkasan = models.CharField('ringkasan', max_length=300, blank=True)

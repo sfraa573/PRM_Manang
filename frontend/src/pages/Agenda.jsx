@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ResourceNotice, SectionHeading } from '../components/PublicContent.jsx'
 import { compareAgendaStartTimes, formatDate, getJakartaDateKey } from '../utils/date.js'
 import { usePublicCollection } from '../hooks/usePublicData.js'
+import { useDocumentMeta } from '../utils/seo.js'
 import '../App.css'
 
 function AgendaCards({ items, completed = false }) {
@@ -44,6 +45,7 @@ function AgendaGroup({ title, items, emptyMessage, completed = false }) {
 
 export default function Agenda() {
   const agendaResource = usePublicCollection('agenda')
+  useDocumentMeta('Agenda kegiatan', 'Agenda mendatang dan riwayat kegiatan PRM Manang.')
   const [today] = useState(() => getJakartaDateKey(new Date()))
   const upcoming = agendaResource.items
     .filter((item) => getJakartaDateKey(item.mulai_pada) >= today)

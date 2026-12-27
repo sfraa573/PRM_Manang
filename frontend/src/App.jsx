@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import PublicLayout from './components/PublicLayout.jsx'
 import Agenda from './pages/Agenda.jsx'
 import Berita from './pages/Berita.jsx'
 import Contact from './pages/Kontak.jsx'
 import DetailAgenda from './pages/DetailAgenda.jsx'
 import DetailBerita from './pages/DetailBerita.jsx'
+import DetailProgram from './pages/DetailProgram.jsx'
 import Home from './pages/Home.jsx'
+import NotFound from './pages/NotFound.jsx'
 import Profil from './pages/Profil.jsx'
 import Program from './pages/Program.jsx'
 import StrukturOrganisasi from './pages/StrukturOrganisasi.jsx'
@@ -23,18 +25,6 @@ function ScrollToTop() {
   return null
 }
 
-function NotFound() {
-  return (
-    <section className="page-width section-space">
-      <div className="section-heading">
-        <span className="eyebrow">Halaman tidak ditemukan</span>
-        <h1>Halaman yang Anda cari tidak tersedia.</h1>
-      </div>
-      <Link className="button button-green" to="/">Kembali ke beranda</Link>
-    </section>
-  )
-}
-
 function App() {
   return (
     <>
@@ -48,6 +38,9 @@ function App() {
             <Route path="profil" element={<Profil />} />
             <Route path="struktur-organisasi" element={<StrukturOrganisasi />} />
             <Route path="program" element={<Program />} />
+            <Route path="layanan" element={<Program />} />
+            <Route path="program/:slug" element={<DetailProgram />} />
+            <Route path="layanan/:slug" element={<DetailProgram />} />
             <Route path="berita" element={<Berita />} />
             <Route path="berita/:slug" element={<DetailBerita />} />
             <Route path="agenda" element={<Agenda />} />

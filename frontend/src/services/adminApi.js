@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+import { API_BASE_URL } from '../config/api.js'
 let csrfToken = ''
 
 async function parseResponse(response) {
@@ -39,7 +39,7 @@ async function request(path, { method = 'GET', body } = {}) {
   const options = {
     method,
     headers,
-    credentials: 'same-origin',
+    credentials: 'include',
   }
 
   if (body !== undefined) {
@@ -62,7 +62,7 @@ async function request(path, { method = 'GET', body } = {}) {
 
 export async function fetchCsrfToken() {
   const response = await fetch(`${API_BASE_URL}/auth/csrf/`, {
-    credentials: 'same-origin',
+    credentials: 'include',
     headers: { Accept: 'application/json' },
   })
   const payload = await parseResponse(response)
