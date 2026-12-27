@@ -1,5 +1,10 @@
 import { API_BASE_URL } from '../config/api.js'
-let csrfToken = ''
+
+const ACCESS_TOKEN_KEY = 'prmManangAdminAccess'
+const REFRESH_TOKEN_KEY = 'prmManangAdminRefresh'
+const LOGIN_NOTICE_KEY = 'prmManangAdminLoginNotice'
+let refreshRequest = null
+let loginRedirectStarted = false
 
 async function parseResponse(response) {
   if (response.status === 204) return null
@@ -34,7 +39,81 @@ async function parseResponse(response) {
   return payload
 }
 
+export function getAdminAccessToken() {
+  return sessionStorage.getItem(ACCESS_TOKEN_KEY)
+}
+
+function getAdminRefreshToken() {
+  return sessionStorage.getItem(REFRESH_TOKEN_KEY)
+}
+
+export function storeAdminTokens(tokens) {
+  if (typeof tokens?.access !== 'string' || typeof tokens?.refresh !== 'string') {
+    throw new Error('Server tidak mengembalikan token akses dan refresh yang valid.')
+  }
+
+  sessionStorage.setItem(ACCESS_TOKEN_KEY, tokens.access)
+  sessionStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh)
+}
+
+export function clearAdminTokens() {
+  sessionStorage.removeItem(ACCESS_TOKEN_KEY)
+  sessionStorage.removeItem(REFRESH_TOKEN_KEY)
+}
+
+export function takeAdminLoginNotice() {
+  const notice = sessionStorage.getItem(LOGIN_NOTICE_KEY) || ''
+  sessionStorage.removeItem(LOGIN_NOTICE_KEY)
+  return notice
+}
+
+export function redirectToAdminLogin(message = 'Sesi admin berakhir. Silakan masuk kembali.') {
+  clearAdminTokens()
+  sessionStorage.setItem(LOGIN_NOTICE_KEY, message)
+
+  if (window.location.pathname === '/masuk' || loginRedirectStarted) return
+  loginRedirectStarted = true
+  window.location.replace('/masuk')
+}
+
+async function refreshAccessToken() {
+  if (refreshRequest) return refreshRequest
+
+  const refresh = getAdminRefreshToken()
+  if (!refresh) return null
+
+  refreshRequest = (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ refresh }),
+      })
+      const tokens = await parseResponse(response)
+      if (typeof tokens?.access !== 'string') return null
+
+      sessionStorage.setItem(ACCESS_TOKEN_KEY, tokens.access)
+      if (typeof tokens.refresh === 'string') {
+        sessionStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh)
+      }
+      return tokens.access
+    } catch {
+      return null
+    } finally {
+      refreshRequest = null
+    }
+  })()
+
+  return refreshRequest
+}
+
 async function request(path, { method = 'GET', body } = {}) {
+  const normalizedPath = path.replace(/^\//, '')
+  const isAdminRequest = normalizedPath.startsWith('kelola/')
   const headers = { Accept: 'application/json' }
   const options = {
     method,
@@ -51,41 +130,68 @@ async function request(path, { method = 'GET', body } = {}) {
     }
   }
 
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    if (!csrfToken) await fetchCsrfToken()
-    headers['X-CSRFToken'] = csrfToken
+  let accessToken = isAdminRequest
+    ? getAdminAccessToken() || await refreshAccessToken()
+    : null
+  if (isAdminRequest && !accessToken) {
+    const message = 'Sesi admin tidak ditemukan atau sudah berakhir. Silakan masuk kembali.'
+    redirectToAdminLogin(message)
+    throw new Error(message)
   }
 
-  const response = await fetch(`${API_BASE_URL}/${path.replace(/^\//, '')}`, options)
+  const sendRequest = (token) => {
+    if (isAdminRequest) headers.Authorization = `Bearer ${token}`
+    return fetch(`${API_BASE_URL}/${normalizedPath}`, options)
+  }
+
+  let response = await sendRequest(accessToken)
+  if (isAdminRequest && response.status === 401) {
+    accessToken = await refreshAccessToken()
+    if (!accessToken) {
+      const message = 'Sesi admin berakhir. Silakan masuk kembali.'
+      redirectToAdminLogin(message)
+      throw new Error(message)
+    }
+
+    response = await sendRequest(accessToken)
+    if (response.status === 401) {
+      const message = 'Sesi admin sudah tidak valid. Silakan masuk kembali.'
+      redirectToAdminLogin(message)
+      throw new Error(message)
+    }
+  }
+
   return parseResponse(response)
 }
 
-export async function fetchCsrfToken() {
-  const response = await fetch(`${API_BASE_URL}/auth/csrf/`, {
-    credentials: 'include',
-    headers: { Accept: 'application/json' },
-  })
-  const payload = await parseResponse(response)
-  csrfToken = payload.csrfToken
-  return csrfToken
-}
-
 export async function loginAdmin(username, password) {
-  const result = await request('auth/login/', {
+  const response = await fetch(`${API_BASE_URL}/auth/token/`, {
     method: 'POST',
-    body: { username, password },
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify({ username, password }),
   })
-  csrfToken = ''
-  await fetchCsrfToken()
-  return result
+  const tokens = await parseResponse(response)
+  storeAdminTokens(tokens)
+  sessionStorage.removeItem(LOGIN_NOTICE_KEY)
+  loginRedirectStarted = false
+  return tokens
 }
 
-export function getAdminSession() {
-  return request('auth/session/')
+export async function getAdminSession() {
+  return {
+    authenticated: Boolean(getAdminAccessToken() || getAdminRefreshToken()),
+    username: 'Pengurus',
+  }
 }
 
-export function logoutAdmin() {
-  return request('auth/logout/', { method: 'POST', body: {} })
+export async function logoutAdmin() {
+  clearAdminTokens()
+  sessionStorage.removeItem(LOGIN_NOTICE_KEY)
+  loginRedirectStarted = false
 }
 
 export function getDashboardSummary() {

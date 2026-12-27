@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import PublicLayout from './components/PublicLayout.jsx'
 import Agenda from './pages/Agenda.jsx'
 import Berita from './pages/Berita.jsx'
@@ -31,8 +31,10 @@ function App() {
       <ScrollToTop />
       <Suspense fallback={<main className="admin-gate-screen">Memuat halaman...</main>}>
         <Routes>
-          <Route path="/admin/login/*" element={<AdminLoginPage />} />
-          <Route path="/admin/*" element={<AdminDashboardPage />} />
+          <Route path="/masuk" element={<AdminLoginPage />} />
+          <Route path="/kelola/*" element={<AdminDashboardPage />} />
+          <Route path="/admin/login/*" element={<Navigate to="/masuk" replace />} />
+          <Route path="/admin/*" element={<Navigate to="/kelola" replace />} />
           <Route element={<PublicLayout />}>
             <Route index element={<Home />} />
             <Route path="profil" element={<Profil />} />
