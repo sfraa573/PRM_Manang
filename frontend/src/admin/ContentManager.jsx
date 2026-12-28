@@ -59,6 +59,9 @@ function AdminField({ field, value, relationOptions = [] }) {
     <label className={`admin-field${field.type === 'textarea' ? ' admin-field-wide' : ''}`}>
       {field.label}
       {control}
+      {field.name === 'hero_image' && typeof value === 'string' && value && (
+        <img className="admin-image-preview" src={value} alt={`Pratinjau ${field.label.toLowerCase()} saat ini`} />
+      )}
     </label>
   )
 }

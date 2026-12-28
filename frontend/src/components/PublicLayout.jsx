@@ -60,14 +60,7 @@ function Navbar() {
             {label}
           </NavLink>
         ))}
-        <Link className="mobile-contact-link" to="/kontak" onClick={closeMenu}>
-          Hubungi Kami
-        </Link>
       </nav>
-
-      <Link className="button button-green header-contact" to="/kontak">
-        Hubungi Kami <span aria-hidden="true">↗</span>
-      </Link>
     </header>
   )
 }

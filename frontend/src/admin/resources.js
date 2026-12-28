@@ -45,7 +45,7 @@ export const adminResources = [
       { name: 'telepon', label: 'Telepon', type: 'tel' },
       { name: 'logo_url', label: 'URL logo', type: 'url' },
       { name: 'jam_layanan', label: 'Jam layanan' },
-      { name: 'hero_image', label: 'Gambar hero', type: 'file' },
+      { name: 'hero_image', label: 'Gambar Hero (Beranda)', type: 'file' },
       { name: 'statistik_1_label', label: 'Metrik 1 - label' },
       { name: 'statistik_1_nilai', label: 'Metrik 1 - nilai' },
       { name: 'statistik_2_label', label: 'Metrik 2 - label' },
