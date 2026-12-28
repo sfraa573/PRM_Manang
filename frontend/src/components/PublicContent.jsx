@@ -52,7 +52,7 @@ export function NewsCard({ item }) {
   const publishedAt = item.published_at || item.created_at
 
   return (
-    <article className="news-grid-card">
+    <Link className="news-grid-card" to={`/berita/${item.slug}`}>
       <NewsImage item={item} />
       <div className="news-grid-copy">
         <time className="news-date" dateTime={publishedAt}>
@@ -64,11 +64,11 @@ export function NewsCard({ item }) {
         </time>
         <h3>{item.judul}</h3>
         <p>{newsSummary(item)}</p>
-        <Link className="news-grid-more" to={`/berita/${item.slug}`}>
+        <span className="news-grid-more">
           Selengkapnya <span aria-hidden="true">→</span>
-        </Link>
+        </span>
       </div>
-    </article>
+    </Link>
   )
 }
 
