@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'corsheaders',
     'django_ckeditor_5',
+    'storages',
     'content.apps.ContentConfig',
 ]
 
@@ -177,6 +178,46 @@ MEDIA_URL = os.environ.get('MEDIA_URL', '/media/')
 MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
 if not MEDIA_ROOT.is_absolute():
     MEDIA_ROOT = BASE_DIR / MEDIA_ROOT
+
+USE_S3_MEDIA = env_bool('USE_S3_MEDIA', False) or bool(
+    os.environ.get('AWS_STORAGE_BUCKET_NAME', '').strip()
+)
+if USE_S3_MEDIA:
+    AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID', '').strip() or None
+    AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY', '').strip() or None
+    AWS_STORAGE_BUCKET_NAME = os.environ.get('AWS_STORAGE_BUCKET_NAME', '').strip()
+    AWS_S3_ENDPOINT_URL = os.environ.get('AWS_S3_ENDPOINT_URL', '').strip() or None
+    AWS_S3_REGION_NAME = os.environ.get('AWS_S3_REGION_NAME', '').strip() or None
+    AWS_S3_CUSTOM_DOMAIN = os.environ.get('AWS_S3_CUSTOM_DOMAIN', '').strip() or None
+    AWS_S3_FILE_OVERWRITE = False
+    AWS_QUERYSTRING_AUTH = False
+
+    if not AWS_STORAGE_BUCKET_NAME:
+        raise ImproperlyConfigured(
+            'AWS_STORAGE_BUCKET_NAME must be set when S3 media storage is enabled.'
+        )
+
+    s3_storage_options = {
+        'bucket_name': AWS_STORAGE_BUCKET_NAME,
+        'file_overwrite': AWS_S3_FILE_OVERWRITE,
+        'querystring_auth': AWS_QUERYSTRING_AUTH,
+    }
+    if AWS_S3_ENDPOINT_URL:
+        s3_storage_options['endpoint_url'] = AWS_S3_ENDPOINT_URL
+    if AWS_S3_REGION_NAME:
+        s3_storage_options['region_name'] = AWS_S3_REGION_NAME
+    if AWS_S3_CUSTOM_DOMAIN:
+        s3_storage_options['custom_domain'] = AWS_S3_CUSTOM_DOMAIN
+
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': s3_storage_options,
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
 
 REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
