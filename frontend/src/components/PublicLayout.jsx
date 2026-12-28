@@ -14,6 +14,22 @@ const navigation = [
 
 const currentYear = new Date().getFullYear()
 
+function BrandMark() {
+  const [loaded, setLoaded] = useState(false)
+
+  return (
+    <span className={`brand-mark-frame${loaded ? ' brand-mark-loaded' : ''}`}>
+      <span className="brand-mark-placeholder" aria-hidden="true" />
+      <img
+        className="brand-mark"
+        src="/logo-muhammadiyah.webp"
+        alt="Logo Muhammadiyah"
+        onLoad={() => setLoaded(true)}
+      />
+    </span>
+  )
+}
+
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -24,7 +40,7 @@ function Navbar() {
   return (
     <header className="site-header">
       <Link className="brand" to="/" aria-label="PRM Manang, ke beranda" onClick={closeMenu}>
-        <img className="brand-mark" src="/logo-muhammadiyah.webp" alt="Logo Muhammadiyah" />
+        <BrandMark />
         <span className="brand-copy">
           <strong>PRM MANANG</strong>
           <small>Pimpinan Ranting Muhammadiyah</small>
@@ -76,7 +92,7 @@ function Footer() {
       <div className="page-width footer-main">
         <section className="footer-identity" aria-label="Identitas PRM Manang">
           <Link className="brand footer-brand" to="/" aria-label="PRM Manang, ke beranda">
-            <img className="brand-mark" src="/logo-muhammadiyah.webp" alt="Logo Muhammadiyah" />
+            <BrandMark />
             <span className="brand-copy">
               <strong>PRM MANANG</strong>
               <small>Pimpinan Ranting Muhammadiyah</small>

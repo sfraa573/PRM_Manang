@@ -18,8 +18,27 @@ export default function Program() {
           title="Program & layanan"
           description="Kegiatan dan layanan yang dikelola PRM Manang."
         />
-        <ResourceNotice resource={programsResource} emptyMessage="Belum ada program atau layanan yang dipublikasikan." />
-        {peopleResource.loading && <p className="resource-notice" role="status">Memuat data pengurus...</p>}
+        {programsResource.loading ? (
+          <div className="program-grid program-skeleton-grid" role="status" aria-label="Memuat informasi program">
+            {[0, 1, 2].map((index) => (
+              <article className="program-card program-skeleton-card" key={`program-skeleton-${index}`} aria-hidden="true">
+                <span className="program-skeleton-icon" />
+                <span className="program-skeleton-line program-skeleton-line-title" />
+                <span className="program-skeleton-line" />
+                <span className="program-skeleton-line program-skeleton-line-short" />
+                <span className="program-skeleton-line program-skeleton-line-footer" />
+              </article>
+            ))}
+          </div>
+        ) : (
+          <ResourceNotice resource={programsResource} emptyMessage="Belum ada program atau layanan yang dipublikasikan." />
+        )}
+        {peopleResource.loading && (
+          <div className="program-owner-skeleton-card" role="status" aria-label="Memuat data pengurus">
+            <span />
+            <span />
+          </div>
+        )}
         {peopleResource.error && <p className="resource-notice resource-error" role="alert">{peopleResource.error}</p>}
         {!programsResource.loading && !programsResource.error && programsResource.items.length > 0 && (
           <div className="program-grid">

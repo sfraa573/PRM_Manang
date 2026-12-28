@@ -26,31 +26,35 @@ function ScrollToTop() {
 }
 
 function App() {
+  const { pathname } = useLocation()
+
   return (
     <>
       <ScrollToTop />
       <Suspense fallback={<main className="admin-gate-screen">Memuat halaman...</main>}>
-        <Routes>
-          <Route path="/masuk" element={<AdminLoginPage />} />
-          <Route path="/kelola/*" element={<AdminDashboardPage />} />
-          <Route path="/admin/login/*" element={<Navigate to="/masuk" replace />} />
-          <Route path="/admin/*" element={<Navigate to="/kelola" replace />} />
-          <Route element={<PublicLayout />}>
-            <Route index element={<Home />} />
-            <Route path="profil" element={<Profil />} />
-            <Route path="struktur-organisasi" element={<StrukturOrganisasi />} />
-            <Route path="program" element={<Program />} />
-            <Route path="layanan" element={<Program />} />
-            <Route path="program/:slug" element={<DetailProgram />} />
-            <Route path="layanan/:slug" element={<DetailProgram />} />
-            <Route path="berita" element={<Berita />} />
-            <Route path="berita/:slug" element={<DetailBerita />} />
-            <Route path="agenda" element={<Agenda />} />
-            <Route path="agenda/:id" element={<DetailAgenda />} />
-            <Route path="kontak" element={<Contact />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
+        <div className="page-transition" key={pathname}>
+          <Routes>
+            <Route path="/masuk" element={<AdminLoginPage />} />
+            <Route path="/kelola/*" element={<AdminDashboardPage />} />
+            <Route path="/admin/login/*" element={<Navigate to="/masuk" replace />} />
+            <Route path="/admin/*" element={<Navigate to="/kelola" replace />} />
+            <Route element={<PublicLayout />}>
+              <Route index element={<Home />} />
+              <Route path="profil" element={<Profil />} />
+              <Route path="struktur-organisasi" element={<StrukturOrganisasi />} />
+              <Route path="program" element={<Program />} />
+              <Route path="layanan" element={<Program />} />
+              <Route path="program/:slug" element={<DetailProgram />} />
+              <Route path="layanan/:slug" element={<DetailProgram />} />
+              <Route path="berita" element={<Berita />} />
+              <Route path="berita/:slug" element={<DetailBerita />} />
+              <Route path="agenda" element={<Agenda />} />
+              <Route path="agenda/:id" element={<DetailAgenda />} />
+              <Route path="kontak" element={<Contact />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </div>
       </Suspense>
     </>
   )

@@ -13,6 +13,7 @@ export default function Home() {
   const newsResource = usePublicCollection('berita')
   const agendaResource = usePublicCollection('agenda')
   const profile = profileResource.items[0]
+  const heroImageLoading = profileResource.loading && !profile?.hero_image
   const statistics = [1, 2, 3]
     .map((index) => ({
       label: profile?.[`statistik_${index}_label`],
@@ -44,7 +45,12 @@ export default function Home() {
             Selamat datang di
             <span>PRM Manang.</span>
           </h1>
-          {heroDescription && <p className="hero-description">{heroDescription}</p>}
+          {profileResource.loading ? (
+            <div className="hero-description-skeleton" role="status" aria-label="Memuat deskripsi profil">
+              <span />
+              <span />
+            </div>
+          ) : heroDescription && <p className="hero-description">{heroDescription}</p>}
           <div className="hero-actions">
             <Link className="button button-green" to="/profil">
               Kenali PRM Manang <span aria-hidden="true">→</span>
@@ -53,16 +59,17 @@ export default function Home() {
               Jelajahi Program
             </Link>
           </div>
-          {profileResource.loading && <p className="hero-loading" role="status">Memuat profil...</p>}
           {profileResource.error && <p className="hero-loading resource-error" role="alert">{profileResource.error}</p>}
         </div>
 
         <div
-          className={`hero-visual${profile?.hero_image ? ' hero-visual-with-image' : ''}`}
+          className={`hero-visual${profile?.hero_image || heroImageLoading ? ' hero-visual-with-image' : ''}${heroImageLoading ? ' hero-visual-loading' : ''}`}
           aria-hidden="true"
         >
           {profile?.hero_image ? (
             <img className="hero-image" src={profile.hero_image} alt="" />
+          ) : heroImageLoading ? (
+            <div className="hero-skeleton" />
           ) : (
             <>
               <div className="visual-orbit orbit-one" />
