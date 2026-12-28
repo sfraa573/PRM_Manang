@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 import ContentManager from './ContentManager.jsx'
 import MessageInbox from './MessageInbox.jsx'
 import { adminResources } from './resources.js'
-import { getAdminSession, getDashboardSummary, logoutAdmin } from '../services/adminApi.js'
+import {
+  getAdminSession,
+  getDashboardSummary,
+  logoutAdmin,
+  redirectToAdminLogin,
+} from '../services/adminApi.js'
 import './admin.css'
 
 const dashboardDate = new Date()
@@ -15,6 +20,7 @@ const dashboardMenu = [
     icon: {
       profil: '◉',
       pengurus: '♧',
+      majelis: '♧',
       'program-layanan': '✳',
       berita: '▤',
       agenda: '▦',
@@ -27,7 +33,7 @@ const dashboardMenu = [
 function AdminSidebar({ active, open, onSelect, onLogout, username }) {
   return (
     <aside className={`admin-sidebar${open ? ' admin-sidebar-open' : ''}`}>
-      <a className="admin-sidebar-brand" href="/admin/">
+      <a className="admin-sidebar-brand" href="/kelola">
         <span className="admin-brand-mark">M</span>
         <span>
           <strong>PRM MANANG</strong>
@@ -204,7 +210,7 @@ export default function AdminDashboardPage() {
       .then((result) => {
         if (!active) return
         if (!result.authenticated) {
-          window.location.replace('/admin/login/')
+          redirectToAdminLogin('Silakan masuk untuk mengelola konten PRM Manang.')
           return
         }
         setSession(result)
@@ -226,7 +232,7 @@ export default function AdminDashboardPage() {
     setLogoutError('')
     try {
       await logoutAdmin()
-      window.location.assign('/admin/login/')
+      window.location.assign('/masuk')
     } catch (error) {
       setLogoutError(error.message || 'Logout gagal. Silakan coba kembali.')
       setLoggingOut(false)
@@ -246,7 +252,7 @@ export default function AdminDashboardPage() {
     return (
       <main className="admin-gate-screen">
         <p className="admin-form-error" role="alert">{sessionError}</p>
-        <a className="admin-primary-button" href="/admin/login/">Kembali ke login</a>
+        <a className="admin-primary-button" href="/masuk">Kembali ke login</a>
       </main>
     )
   }

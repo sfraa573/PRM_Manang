@@ -1,11 +1,13 @@
 import { Link, useParams } from 'react-router-dom'
 import { formatDate } from '../utils/date.js'
 import { usePublicItem } from '../hooks/usePublicData.js'
+import { useDocumentMeta } from '../utils/seo.js'
 import '../App.css'
 
 export default function DetailAgenda() {
   const { id } = useParams()
   const { item, loading, error } = usePublicItem('agenda', id)
+  useDocumentMeta(item?.nama || 'Agenda kegiatan', item?.deskripsi || 'Informasi agenda kegiatan PRM Manang.')
 
   return (
     <section className="agenda-section section-space">

@@ -6,14 +6,15 @@ from tempfile import TemporaryDirectory
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import AnonymousUser, Permission
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.utils import timezone as django_timezone
+from django_ckeditor_5.widgets import CKEditor5Widget
 from PIL import Image
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -21,6 +22,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .models import (
     Agenda,
     Berita,
+    MajelisBidang,
     Pengurus,
     PesanMasuk,
     Profil,
@@ -69,6 +71,35 @@ class ContentModelValidationTests(TestCase):
         berita.save()
         berita.refresh_from_db()
         self.assertEqual(berita.slug, 'berita-contoh')
+
+    def test_published_news_queryset_excludes_drafts_dummy_and_future(self):
+        now = django_timezone.now()
+        published = Berita.objects.create(
+            judul='Berita Terbit',
+            isi='Isi',
+            status=PublicationStatus.PUBLISHED,
+            published_at=now,
+        )
+        Berita.objects.create(
+            judul='Berita Draft',
+            isi='Isi',
+            published_at=now,
+        )
+        Berita.objects.create(
+            judul='Berita Dummy',
+            isi='Isi',
+            status=PublicationStatus.PUBLISHED,
+            published_at=now,
+            is_dummy=True,
+        )
+        Berita.objects.create(
+            judul='Berita Terjadwal',
+            isi='Isi',
+            status=PublicationStatus.PUBLISHED,
+            published_at=now + timedelta(days=1),
+        )
+
+        self.assertEqual(list(Berita.objects.published()), [published])
 
     def test_existing_image_urls_are_preserved(self):
         profile = Profil.objects.create(
@@ -129,6 +160,7 @@ class ContentModelValidationTests(TestCase):
         for model in (
             Profil,
             Pengurus,
+            MajelisBidang,
             ProgramLayanan,
             Berita,
             Agenda,
@@ -138,11 +170,78 @@ class ContentModelValidationTests(TestCase):
             with self.subTest(model=model.__name__):
                 self.assertIn(model, admin.site._registry)
 
+    def test_majelis_admin_form_includes_all_officer_fields(self):
+        form = admin.site._registry[MajelisBidang].get_form(None)
+
+        for field in ('ketua', 'sekretaris', 'anggota_1', 'anggota_2', 'anggota_3'):
+            with self.subTest(field=field):
+                self.assertIn(field, form.base_fields)
+
+    def test_news_admin_form_uses_configured_rich_text_editor(self):
+        request = RequestFactory().get('/admin/')
+        request.user = AnonymousUser()
+        form = admin.site._registry[Berita].get_form(request)
+
+        self.assertIsInstance(form.base_fields['isi'].widget, CKEditor5Widget)
+        self.assertEqual(
+            form.base_fields['isi'].widget.config['toolbar'],
+            [
+                'heading', '|', 'bold', 'italic', 'underline', '|',
+                'bulletedList', 'numberedList', '|',
+                'link', 'blockQuote', '|', 'undo', 'redo',
+            ],
+        )
+
+    def test_admin_branding_and_model_admin_policies(self):
+        self.assertEqual(admin.site.site_header, 'Admin Website PRM Manang')
+        self.assertEqual(admin.site.site_title, 'Admin PRM Manang')
+        self.assertEqual(admin.site.index_title, 'Pengelolaan Konten PRM Manang')
+
+        request = RequestFactory().get('/admin/')
+        request.user = get_user_model().objects.create_superuser(
+            username='adminpolicy',
+            email='adminpolicy@example.com',
+            password='test-password',
+        )
+
+        profile_admin = admin.site._registry[Profil]
+        self.assertTrue(profile_admin.has_add_permission(request))
+        profile = Profil.objects.create(nama='Profil PRM Manang')
+        self.assertFalse(profile_admin.has_add_permission(request))
+        self.assertFalse(profile_admin.has_delete_permission(request, profile))
+
+        berita_admin = admin.site._registry[Berita]
+        self.assertEqual(berita_admin.prepopulated_fields, {'slug': ('judul',)})
+        self.assertEqual(berita_admin.date_hierarchy, 'created_at')
+
+        program_admin = admin.site._registry[ProgramLayanan]
+        self.assertEqual(program_admin.prepopulated_fields, {'slug': ('nama',)})
+        self.assertEqual(program_admin.date_hierarchy, 'created_at')
+
+        pesan_admin = admin.site._registry[PesanMasuk]
+        self.assertFalse(pesan_admin.has_add_permission(request))
+        self.assertFalse(pesan_admin.has_change_permission(request))
+        self.assertFalse(pesan_admin.has_delete_permission(request))
+        for field in (
+            'nama_pengirim',
+            'email',
+            'telepon',
+            'subjek',
+            'isi',
+            'sudah_dibaca',
+            'is_dummy',
+            'created_at',
+            'updated_at',
+        ):
+            with self.subTest(field=field):
+                self.assertIn(field, pesan_admin.readonly_fields)
+
 
 class PublicAPITests(TestCase):
     public_list_urls = (
         '/api/profil/',
         '/api/pengurus/',
+        '/api/majelis/',
         '/api/layanan/',
         '/api/berita/',
         '/api/agenda/',
@@ -172,6 +271,26 @@ class PublicAPITests(TestCase):
             nama='Pengurus dummy',
             jabatan='Anggota',
             periode='2025-2030',
+            status=published,
+            is_dummy=True,
+        )
+
+        MajelisBidang.objects.create(
+            nama='Majelis publik',
+            ketua='Ketua Majelis',
+            sekretaris='Sekretaris Majelis',
+            anggota_1='Anggota Satu',
+            anggota_2='Anggota Dua',
+            anggota_3='Anggota Tiga',
+            urutan=2,
+            status=published,
+        )
+        MajelisBidang.objects.create(
+            nama='Majelis draft',
+            status=draft,
+        )
+        MajelisBidang.objects.create(
+            nama='Majelis dummy',
             status=published,
             is_dummy=True,
         )
@@ -268,6 +387,35 @@ class PublicAPITests(TestCase):
         self.assertIsInstance(response.data, dict)
         self.assertEqual(response.data['nama'], 'Profil publik')
 
+    def test_majelis_endpoint_orders_items_by_order_then_id(self):
+        MajelisBidang.objects.create(
+            nama='Bidang urutan pertama',
+            urutan=1,
+            status=PublicationStatus.PUBLISHED,
+        )
+        MajelisBidang.objects.create(
+            nama='Bidang urutan kedua',
+            urutan=2,
+            status=PublicationStatus.PUBLISHED,
+        )
+
+        response = self.client.get('/api/majelis/')
+
+        self.assertEqual(
+            [item['nama'] for item in response.data],
+            ['Bidang urutan pertama', 'Majelis publik', 'Bidang urutan kedua'],
+        )
+
+    def test_majelis_endpoint_includes_structured_officer_fields(self):
+        response = self.client.get('/api/majelis/')
+        majelis = next(item for item in response.data if item['nama'] == 'Majelis publik')
+
+        self.assertEqual(majelis['ketua'], 'Ketua Majelis')
+        self.assertEqual(majelis['sekretaris'], 'Sekretaris Majelis')
+        self.assertEqual(majelis['anggota_1'], 'Anggota Satu')
+        self.assertEqual(majelis['anggota_2'], 'Anggota Dua')
+        self.assertEqual(majelis['anggota_3'], 'Anggota Tiga')
+
     def test_program_detail_uses_slug_not_primary_key(self):
         program = ProgramLayanan.objects.get(nama='Program publik')
 
@@ -308,6 +456,15 @@ class PublicAPITests(TestCase):
         self.assertEqual(dummy_detail.status_code, 404)
         self.assertEqual(pk_detail.status_code, 404)
         self.assertNotIn(future.pk, listed_ids)
+
+    def test_news_api_preserves_rich_text_html(self):
+        html_content = '<h2>Informasi</h2><p>Berita <strong>penting</strong>.</p>'
+        berita = self.create_news('Berita HTML', isi=html_content)
+
+        response = self.client.get(f'/api/berita/{berita.slug}/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['isi'], html_content)
 
     def test_news_pagination_supports_page_numbers(self):
         for index in range(7):
@@ -508,6 +665,24 @@ class PesanMasukAPITests(TestCase):
         self.assertNotIn('sudah_dibaca', response.data)
         self.assertNotIn('is_dummy', response.data)
 
+    def test_public_message_requires_ten_non_whitespace_characters(self):
+        payload = {
+            'nama_pengirim': 'Pengunjung',
+            'subjek': 'Pertanyaan',
+            'isi': ' 123456789 ',
+        }
+        short_response = self.client.post('/api/pesan/', payload, format='json')
+        self.assertEqual(short_response.status_code, 400)
+        self.assertIn('isi', short_response.data)
+
+        payload['isi'] = ' 1234567890 '
+        valid_response = self.client.post('/api/pesan/', payload, format='json')
+        self.assertEqual(valid_response.status_code, 201)
+        self.assertEqual(
+            PesanMasuk.objects.get(pk=valid_response.data['id']).isi,
+            '1234567890',
+        )
+
     def test_public_message_endpoint_does_not_allow_reading_messages(self):
         response = self.client.get('/api/pesan/')
 
@@ -665,6 +840,13 @@ class AdminContentAPITests(TestCase):
     endpoint_payloads = (
         ('profil', {'nama': 'Profil API'}),
         ('pengurus', {'nama': 'Pengurus API', 'jabatan': 'Ketua', 'periode': '2025-2030'}),
+        ('majelis', {
+            'nama': 'Majelis API',
+            'deskripsi': 'Deskripsi majelis',
+            'ketua': 'Ketua Majelis',
+            'sekretaris': 'Sekretaris Majelis',
+            'anggota_1': 'Anggota Majelis',
+        }),
         ('program-layanan', {'nama': 'Program API', 'deskripsi': 'Deskripsi program'}),
         ('berita', {'judul': 'Berita API', 'isi': 'Isi berita'}),
         ('agenda', {'nama': 'Agenda API', 'mulai_pada': '2026-12-05T10:00:00+07:00'}),
@@ -753,6 +935,7 @@ class AdminContentAPITests(TestCase):
             image_buffer.getvalue(),
             content_type='image/png',
         )
+        html_content = '<p>Isi <strong>berita</strong>.</p>'
 
         with TemporaryDirectory() as media_root:
             with override_settings(MEDIA_ROOT=media_root):
@@ -760,7 +943,7 @@ class AdminContentAPITests(TestCase):
                     '/api/kelola/berita/',
                     {
                         'judul': 'Berita dengan sampul',
-                        'isi': 'Isi berita.',
+                        'isi': html_content,
                         'status': PublicationStatus.PUBLISHED,
                         'published_at': django_timezone.now().isoformat(),
                         'gambar': image,
@@ -776,6 +959,7 @@ class AdminContentAPITests(TestCase):
 
         self.assertEqual(detail.status_code, 200)
         self.assertTrue(detail.data['gambar'].startswith('http://testserver/media/'))
+        self.assertEqual(detail.data['isi'], html_content)
 
     def test_all_public_image_fields_return_absolute_urls(self):
         image_buffer = BytesIO()

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { loginAdmin } from '../services/adminApi.js'
+import { loginAdmin, takeAdminLoginNotice } from '../services/adminApi.js'
 import '../admin/admin.css'
 
 export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => takeAdminLoginNotice())
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -18,7 +18,7 @@ export default function AdminLoginPage() {
         String(formData.get('username')).trim(),
         String(formData.get('password')),
       )
-      window.location.assign('/admin/')
+      window.location.assign('/kelola')
     } catch (loginError) {
       setError(loginError.message || 'Login gagal. Periksa kembali kredensial Anda.')
     } finally {

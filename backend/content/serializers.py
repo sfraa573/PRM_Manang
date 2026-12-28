@@ -5,6 +5,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import (
     Agenda,
     Berita,
+    MajelisBidang,
     Pengurus,
     PesanMasuk,
     Profil,
@@ -99,6 +100,11 @@ class AdminPengurusSerializer(AdminContentSerializer):
         model = Pengurus
 
 
+class AdminMajelisBidangSerializer(AdminContentSerializer):
+    class Meta(AdminContentSerializer.Meta):
+        model = MajelisBidang
+
+
 class AdminProgramLayananSerializer(AdminContentSerializer):
     gambar = AbsoluteImageField(required=False)
 
@@ -108,6 +114,7 @@ class AdminProgramLayananSerializer(AdminContentSerializer):
 
 class AdminBeritaSerializer(AdminContentSerializer):
     gambar = AbsoluteImageField(required=False)
+    isi = serializers.CharField()
 
     class Meta(AdminContentSerializer.Meta):
         model = Berita
@@ -197,6 +204,25 @@ class PengurusSerializer(serializers.ModelSerializer):
         )
 
 
+class MajelisBidangSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MajelisBidang
+        fields = (
+            'id',
+            'nama',
+            'deskripsi',
+            'ketua',
+            'sekretaris',
+            'anggota_1',
+            'anggota_2',
+            'anggota_3',
+            'urutan',
+            'status',
+            'created_at',
+            'updated_at',
+        )
+
+
 class ProgramLayananSerializer(serializers.ModelSerializer):
     gambar = AbsoluteImageField(read_only=True)
 
@@ -222,6 +248,7 @@ class ProgramLayananSerializer(serializers.ModelSerializer):
 
 class BeritaSerializer(serializers.ModelSerializer):
     gambar = AbsoluteImageField(read_only=True)
+    isi = serializers.CharField(read_only=True)
 
     class Meta:
         model = Berita
@@ -272,6 +299,15 @@ class PesanMasukSerializer(serializers.ModelSerializer):
             'created_at',
         )
         read_only_fields = ('id', 'created_at')
+
+    def validate_pesan(self, value):
+        pesan = value.strip()
+        if len(pesan) < 10:
+            raise serializers.ValidationError('Pesan harus berisi minimal 10 karakter.')
+        return pesan
+
+    def validate_isi(self, value):
+        return self.validate_pesan(value)
 
 
 class PesanMasukAdminSerializer(serializers.ModelSerializer):

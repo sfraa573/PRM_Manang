@@ -30,6 +30,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from .models import (
     Agenda,
     Berita,
+    MajelisBidang,
     Pengurus,
     PesanMasuk,
     Profil,
@@ -44,6 +45,7 @@ from .serializers import (
     AdminLoginRequestSerializer,
     AdminLoginResponseSerializer,
     AdminSessionResponseSerializer,
+    AdminMajelisBidangSerializer,
     AdminPengurusSerializer,
     AdminProfilSerializer,
     AdminProgramLayananSerializer,
@@ -51,6 +53,7 @@ from .serializers import (
     AgendaSerializer,
     BeritaSerializer,
     CsrfTokenResponseSerializer,
+    MajelisBidangSerializer,
     PengurusSerializer,
     PesanMasukAdminSerializer,
     PesanReadStatusSerializer,
@@ -235,6 +238,11 @@ class PengurusViewSet(PublishedReadOnlyModelViewSet):
     serializer_class = PengurusSerializer
 
 
+class MajelisBidangViewSet(PublishedReadOnlyModelViewSet):
+    queryset = MajelisBidang.objects.all()
+    serializer_class = MajelisBidangSerializer
+
+
 class ProgramLayananViewSet(PublishedReadOnlyModelViewSet):
     queryset = ProgramLayanan.objects.select_related('penanggung_jawab')
     serializer_class = ProgramLayananSerializer
@@ -264,7 +272,7 @@ class BeritaViewSet(PublishedReadOnlyModelViewSet):
     search_fields = ('judul', 'isi')
 
     def get_queryset(self):
-        return super().get_queryset().filter(published_at__lte=timezone.now())
+        return Berita.objects.published().select_related('penulis')
 
 
 @extend_schema_view(
@@ -384,6 +392,11 @@ class AdminPengurusViewSet(AdminContentViewSet):
     serializer_class = AdminPengurusSerializer
 
 
+class AdminMajelisBidangViewSet(AdminContentViewSet):
+    queryset = MajelisBidang.objects.all()
+    serializer_class = AdminMajelisBidangSerializer
+
+
 class AdminProgramLayananViewSet(AdminContentViewSet):
     queryset = ProgramLayanan.objects.select_related('penanggung_jawab')
     serializer_class = AdminProgramLayananSerializer
@@ -422,6 +435,7 @@ class AdminDashboardView(APIView):
         model_groups = (
             (Profil, 'Profil', 'nama'),
             (Pengurus, 'Pengurus', 'nama'),
+            (MajelisBidang, 'Majelis dan Bidang', 'nama'),
             (ProgramLayanan, 'Program dan Layanan', 'nama'),
             (Berita, 'Berita', 'judul'),
             (Agenda, 'Agenda', 'nama'),

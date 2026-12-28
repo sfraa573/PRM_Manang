@@ -1,18 +1,21 @@
 
 :root {
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
   color: #06483D;
-  background: #FFF7E5;
+  background: var(--cream);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   font-optical-sizing: auto;
   font-weight: 400;
-  --cream: #FFF7E5;
+  --cream: #FAF9F6;
   --green-dark: #06483D;
   --green: #45B94F;
   --white: #FFFFFF;
+  --surface-border: #E7E5E4;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --muted: #64746a;
-  --font-display: "Avenir Next", "Segoe UI", Arial, sans-serif;
+  --font-display: 'Inter', sans-serif;
 }
 
 * {
@@ -27,6 +30,9 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.6;
 }
 
 button,

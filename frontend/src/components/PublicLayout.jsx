@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
+import { usePublicCollection } from '../hooks/usePublicData.js'
 
 const navigation = [
   { label: 'Beranda', to: '/', end: true },
@@ -23,7 +24,7 @@ function Navbar() {
   return (
     <header className="site-header">
       <Link className="brand" to="/" aria-label="PRM Manang, ke beranda" onClick={closeMenu}>
-        <span className="brand-mark" aria-hidden="true">M</span>
+        <img className="brand-mark" src="/logo-muhammadiyah.webp" alt="Logo Muhammadiyah" />
         <span className="brand-copy">
           <strong>PRM MANANG</strong>
           <small>Pimpinan Ranting Muhammadiyah</small>
@@ -65,19 +66,24 @@ function Navbar() {
       </nav>
 
       <Link className="button button-green header-contact" to="/kontak">
-        Hubungi Kami <span aria-hidden="true">â†—</span>
+        Hubungi Kami <span aria-hidden="true">↗</span>
       </Link>
     </header>
   )
 }
 
 function Footer() {
+  const profileResource = usePublicCollection('profil')
+  const linksResource = usePublicCollection('tautan')
+  const profile = profileResource.items[0]
+  const hasContactInfo = Boolean(profile?.alamat || profile?.telepon || profile?.email)
+
   return (
     <footer className="site-footer">
       <div className="page-width footer-main">
         <section className="footer-identity" aria-label="Identitas PRM Manang">
           <Link className="brand footer-brand" to="/" aria-label="PRM Manang, ke beranda">
-            <span className="brand-mark" aria-hidden="true">M</span>
+            <img className="brand-mark" src="/logo-muhammadiyah.webp" alt="Logo Muhammadiyah" />
             <span className="brand-copy">
               <strong>PRM MANANG</strong>
               <small>Pimpinan Ranting Muhammadiyah</small>
@@ -94,7 +100,41 @@ function Footer() {
             ))}
           </div>
         </nav>
-
+        <section className="footer-details" aria-label="Kontak resmi dan tautan terkait">
+          <h2>Kontak resmi</h2>
+          {profileResource.loading && <p className="footer-data-state" role="status">Memuat informasi kontak...</p>}
+          {profileResource.error && <p className="footer-data-state footer-data-error" role="alert">{profileResource.error}</p>}
+          {!profileResource.loading && !profileResource.error && (
+            <address className="footer-contact-list">
+              {profile?.alamat && <p>{profile.alamat}</p>}
+              {profile?.telepon && <a href={`tel:${profile.telepon}`}>{profile.telepon}</a>}
+              {profile?.email && <a href={`mailto:${profile.email}`}>{profile.email}</a>}
+              {!hasContactInfo && <p>Informasi kontak belum tersedia.</p>}
+            </address>
+          )}
+          <div className="footer-related-links">
+            <h3>Tautan terkait</h3>
+            {linksResource.loading && <p className="footer-data-state" role="status">Memuat tautan...</p>}
+            {linksResource.error && <p className="footer-data-state footer-data-error" role="alert">{linksResource.error}</p>}
+            {!linksResource.loading && !linksResource.error && (
+              linksResource.items.length > 0 ? (
+                <ul>
+                  {linksResource.items.map((link) => (
+                    <li key={link.id}>
+                      <a href={link.url} target="_blank" rel="noreferrer">
+                        {link.nama} <span aria-hidden="true">↗</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="footer-data-state">Belum ada tautan terkait.</p>
+            )}
+          </div>
+        </section>
+      </div>
+      <div className="page-width footer-credits">
+        <p>Dikembangkan oleh mahasiswa dalam tugas kuliah Pemrograman Web berbasis Framework.</p>
+        <p>Logo Muhammadiyah: K. H. Siradj Dahlan, vektor oleh Hibensis, via Wikimedia Commons, lisensi CC BY-SA 4.0.</p>
       </div>
       <div className="page-width footer-bottom">
         <span>© {currentYear} PRM Manang</span>

@@ -1,20 +1,30 @@
 ﻿import { ResourceNotice, SectionHeading } from '../components/PublicContent.jsx'
-import { usePublicCollection } from '../hooks/usePublicData.js'
+import { useMajelis, usePublicCollection } from '../hooks/usePublicData.js'
+import { useDocumentMeta } from '../utils/seo.js'
 import '../App.css'
 
-const majelisDefinitions = [
-  'Majelis Tabligh, Tarjih dan Tajdid',
-  'Majelis Kader dan Pemberdayaan Ranting',
-  'Majelis Wakaf dan ZIS',
-  'Majelis Dikdasmen',
-]
 const leadershipRoles = ['Ketua', 'Wakil Ketua 1', 'Wakil Ketua 2', 'Sekretaris 1', 'Sekretaris 2', 'Bendahara 1', 'Bendahara 2']
 
 function clean(value) {
   return value.toLocaleLowerCase('id').replace(/[^a-z0-9]+/g, ' ').trim()
 }
 
-function classifyPerson(person) {
+function formatPeriod(value) {
+  const period = value?.trim()
+  if (!period) return ''
+
+  if (/^periode\b/i.test(period) && /muktamar/i.test(period)) return period
+
+  const number = period
+    .replace(/^periode\s*/i, '')
+    .replace(/^muktamar\s*/i, '')
+    .replace(/^ke[-\s]*/i, '')
+  if (/^\d+$/.test(number)) return `Periode Muktamar ke-${number}`
+
+  return /^periode\b/i.test(period) ? period : `Periode ${period}`
+}
+
+function classifyPerson(person, majelisDefinitions = []) {
   const role = clean(person.jabatan || '')
   const majelis = majelisDefinitions.find((name) => role.includes(clean(name)))
   if (majelis) {
@@ -30,8 +40,28 @@ function classifyPerson(person) {
 
   const leadership = leadershipRoles.find((label) => role === clean(label) || role.startsWith(`${clean(label)} `))
   if (leadership) return { type: 'leadership', roleLabel: person.jabatan.trim() }
-  if (role === 'ketua' || role.startsWith('ketua ')) return { type: 'leadership', roleLabel: person.jabatan.trim() }
+  if (['wakil ketua', 'ketua', 'sekretaris', 'bendahara'].some((prefix) => role.startsWith(prefix))) {
+    return { type: 'leadership', roleLabel: person.jabatan.trim() }
+  }
   return { type: 'other', group: 'Pengurus lainnya', roleLabel: person.jabatan?.trim() || 'Pengurus' }
+}
+
+function LeaderRow({ label, people }) {
+  if (people.length === 0) return null
+
+  const singleColumn = people.length === 1
+
+  return (
+    <div
+      className={`organization-leader-row${singleColumn ? ' organization-leader-row-single' : ''}`}
+      role="group"
+      aria-label={label}
+    >
+      {people.map(({ person, roleLabel }) => (
+        <PersonCard key={person.id} person={person} roleLabel={roleLabel} />
+      ))}
+    </div>
+  )
 }
 
 function PersonCard({ person, roleLabel, featured = false }) {
@@ -45,17 +75,19 @@ function PersonCard({ person, roleLabel, featured = false }) {
       <div className="organization-person-copy">
         <span className="organization-person-role">{roleLabel}</span>
         <h3>{person.nama}</h3>
-        {person.biografi && <p>{person.biografi}</p>}
-        {person.periode && <span className="organization-person-period">Periode {person.periode}</span>}
       </div>
     </article>
   )
 }
 
-function MajelisCard({ title, people, index }) {
+function MajelisCard({ majelis, people, index }) {
+  const members = [majelis.anggota_1, majelis.anggota_2, majelis.anggota_3]
+    .map((name) => name?.trim())
+    .filter(Boolean)
+  const hasStructuredNames = Boolean(majelis.ketua?.trim() || majelis.sekretaris?.trim() || members.length)
   const roleGroups = new Map()
   for (const person of people) {
-    const { roleLabel } = classifyPerson(person)
+    const { roleLabel } = classifyPerson(person, [majelis.nama])
     if (!roleGroups.has(roleLabel)) roleGroups.set(roleLabel, [])
     roleGroups.get(roleLabel).push(person)
   }
@@ -70,14 +102,29 @@ function MajelisCard({ title, people, index }) {
     <section className="organization-majelis-card" aria-labelledby={`majelis-${index}`}>
       <header className="organization-majelis-heading">
         <span className="organization-majelis-index">Majelis {String(index + 1).padStart(2, '0')}</span>
-        <h2 id={`majelis-${index}`}>{title}</h2>
+        <h2 id={`majelis-${index}`}>{majelis.nama}</h2>
+        {majelis.deskripsi && <p>{majelis.deskripsi}</p>}
       </header>
       <div className="organization-majelis-roles">
-        {roles.map(([role, members]) => (
+        {majelis.ketua?.trim() && (
+          <p className="organization-majelis-person-line"><strong>Ketua:</strong> {majelis.ketua.trim()}</p>
+        )}
+        {majelis.sekretaris?.trim() && (
+          <p className="organization-majelis-person-line"><strong>Sekretaris:</strong> {majelis.sekretaris.trim()}</p>
+        )}
+        {members.length > 0 && (
+          <div className="organization-majelis-members">
+            <h3 className="organization-role-label">Anggota</h3>
+            <ol>
+              {members.map((name, memberIndex) => <li key={`${memberIndex}-${name}`}>{name}</li>)}
+            </ol>
+          </div>
+        )}
+        {!hasStructuredNames && roles.map(([role, peopleInRole]) => (
           <div className="organization-role-group" key={role}>
             <h3 className="organization-role-label">{role}</h3>
             <div className="organization-role-people">
-              {members.map((person) => <PersonCard key={person.id} person={person} roleLabel={role} />)}
+              {peopleInRole.map((person) => <PersonCard key={person.id} person={person} roleLabel={role} />)}
             </div>
           </div>
         ))}
@@ -88,15 +135,19 @@ function MajelisCard({ title, people, index }) {
 
 export default function StrukturOrganisasi() {
   const peopleResource = usePublicCollection('pengurus')
+  const majelisResource = useMajelis()
+  useDocumentMeta('Struktur Organisasi', 'Susunan pimpinan, pengurus, majelis, dan bidang PRM Manang.')
+  const majelisDefinitions = majelisResource.items.map((majelis) => majelis.nama)
   const leaders = []
   const majelisPeople = new Map(majelisDefinitions.map((name) => [name, []]))
-  const otherPeople = []
 
   for (const person of peopleResource.items) {
-    const classified = classifyPerson(person)
-    if (classified.type === 'leadership') leaders.push({ person, roleLabel: classified.roleLabel })
-    else if (classified.type === 'majelis' && majelisPeople.has(classified.group)) majelisPeople.get(classified.group).push(person)
-    else otherPeople.push({ person, roleLabel: classified.roleLabel })
+    const classified = classifyPerson(person, majelisDefinitions)
+    if (classified.type === 'majelis' && majelisPeople.has(classified.group)) {
+      majelisPeople.get(classified.group).push(person)
+    } else {
+      leaders.push({ person, roleLabel: classified.roleLabel })
+    }
   }
 
   const leaderOrder = ['Ketua', 'Wakil Ketua 1', 'Wakil Ketua 2', 'Sekretaris 1', 'Sekretaris 2', 'Bendahara 1', 'Bendahara 2']
@@ -106,36 +157,53 @@ export default function StrukturOrganisasi() {
     const bi = indexOf(b.roleLabel)
     return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi)
   })
-  const chairIndex = leaders.findIndex(({ roleLabel }) => clean(roleLabel) === 'ketua')
+  const chairIndex = leaders.findIndex(({ roleLabel }) => {
+    const role = clean(roleLabel)
+    return role.startsWith('ketua') && !role.startsWith('wakil ketua')
+  })
   const [chair] = chairIndex >= 0 ? leaders.splice(chairIndex, 1) : []
+  const viceLeaders = leaders.filter(({ roleLabel }) => clean(roleLabel).startsWith('wakil ketua'))
+  const secretaries = leaders.filter(({ roleLabel }) => clean(roleLabel).startsWith('sekretaris'))
+  const treasurers = leaders.filter(({ roleLabel }) => clean(roleLabel).startsWith('bendahara'))
+  const otherLeaders = leaders.filter(({ roleLabel }) => {
+    const role = clean(roleLabel)
+    return !['wakil ketua', 'sekretaris', 'bendahara'].some((prefix) => role.startsWith(prefix))
+  })
   const visibleCount = peopleResource.items.length
+  const period = formatPeriod(peopleResource.items.find((person) => person.periode?.trim())?.periode)
 
   return (
-    <section className="organization-section section-space">
-      <div className="organization-page-width">
-        <SectionHeading
-          eyebrow="Penggerak organisasi"
-          title="Struktur Organisasi PRM Manang"
-          description="Susunan pimpinan dan majelis PRM Manang."
-        />
+    <section className="organization-section">
+      <header className="organization-hero">
+        <div className="organization-page-width organization-hero-content">
+          <SectionHeading
+            eyebrow="Penggerak organisasi"
+            title="Struktur Organisasi PRM Manang"
+            description="Susunan pimpinan dan majelis PRM Manang."
+          />
+        </div>
+      </header>
+      <div className="organization-page-width organization-content">
         <ResourceNotice resource={peopleResource} emptyMessage="Data pengurus belum tersedia." />
-        {!peopleResource.loading && !peopleResource.error && peopleResource.items.length > 0 && (
+        <ResourceNotice resource={majelisResource} emptyMessage="Data majelis dan bidang belum tersedia." />
+        {(peopleResource.items.length > 0 || majelisResource.items.length > 0) && (
           <div className="organization-chart" aria-label={`Struktur organisasi PRM Manang, ${visibleCount} pengurus`}>
             <section className="organization-leadership" aria-labelledby="organization-leadership-title">
               <header className="organization-chart-heading">
                 <span className="organization-chart-eyebrow">Pimpinan utama</span>
                 <h2 id="organization-leadership-title">Pimpinan Ranting</h2>
+                {period && <span className="organization-period-badge">{period}</span>}
               </header>
               {chair && (
                 <div className="organization-chair-wrap">
                   <PersonCard person={chair.person} roleLabel={chair.roleLabel} featured />
-                  <span className="organization-leadership-line" aria-hidden="true" />
                 </div>
               )}
-              <div className="organization-leader-grid">
-                {leaders.map(({ person, roleLabel }) => (
-                  <PersonCard key={person.id} person={person} roleLabel={roleLabel} />
-                ))}
+              <div className="organization-leader-rows">
+                <LeaderRow label="Wakil Ketua" people={viceLeaders} />
+                <LeaderRow label="Sekretaris" people={secretaries} />
+                <LeaderRow label="Bendahara" people={treasurers} />
+                <LeaderRow label="Jabatan lainnya" people={otherLeaders} />
               </div>
             </section>
             <div className="organization-hierarchy-connector" aria-hidden="true"><span /></div>
@@ -145,17 +213,9 @@ export default function StrukturOrganisasi() {
                 <h2 id="organization-majelis-title">Majelis dan Bidang</h2>
               </header>
               <div className="organization-majelis-grid">
-              {majelisDefinitions.map((title, index) => (
-                <MajelisCard key={title} title={title} people={majelisPeople.get(title)} index={index} />
-              ))}
-              {otherPeople.length > 0 && (
-                <section className="organization-majelis-card" aria-labelledby="organization-other-title">
-                  <header className="organization-majelis-heading"><span className="organization-majelis-index">Pengurus</span><h2 id="organization-other-title">Pengurus lainnya</h2></header>
-                  <div className="organization-role-people">
-                    {otherPeople.map(({ person, roleLabel }) => <PersonCard key={person.id} person={person} roleLabel={roleLabel} />)}
-                  </div>
-                </section>
-              )}
+                {majelisResource.items.map((majelis, index) => (
+                  <MajelisCard key={majelis.id} majelis={majelis} people={majelisPeople.get(majelis.nama)} index={index} />
+                ))}
               </div>
             </section>
           </div>
