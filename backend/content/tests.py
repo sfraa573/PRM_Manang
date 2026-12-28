@@ -984,6 +984,11 @@ class AdminContentAPITests(TestCase):
                     },
                     format='multipart',
                 )
+                profile_update_response = self.client.patch(
+                    f'/api/kelola/profil/{profile_response.data["id"]}/',
+                    {'hero_image': image_upload('hero-updated.png')},
+                    format='multipart',
+                )
                 person_response = self.client.post(
                     '/api/kelola/pengurus/',
                     {
@@ -1007,6 +1012,8 @@ class AdminContentAPITests(TestCase):
                 )
 
                 self.assertEqual(profile_response.status_code, 201, profile_response.data)
+                self.assertEqual(profile_update_response.status_code, 200, profile_update_response.data)
+                self.assertTrue(profile_update_response.data['hero_image'].endswith('/hero-updated.png'))
                 self.assertEqual(person_response.status_code, 201, person_response.data)
                 self.assertEqual(program_response.status_code, 201, program_response.data)
 

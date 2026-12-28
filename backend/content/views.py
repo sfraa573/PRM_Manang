@@ -385,6 +385,7 @@ class AdminContentViewSet(viewsets.ModelViewSet):
 class AdminProfilViewSet(AdminContentViewSet):
     queryset = Profil.objects.all()
     serializer_class = AdminProfilSerializer
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
 
 
 class AdminPengurusViewSet(AdminContentViewSet):

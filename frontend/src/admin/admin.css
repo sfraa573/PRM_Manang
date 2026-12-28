@@ -147,6 +147,15 @@
   box-shadow: 0 0 0 3px rgba(69, 185, 79, 0.12);
 }
 
+.admin-image-preview {
+  display: block;
+  width: min(100%, 280px);
+  max-height: 180px;
+  border: 1px solid #e1e9df;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
 .password-field {
   position: relative;
 }

@@ -56,18 +56,24 @@ export default function Home() {
         </div>
 
         <div className="hero-visual" aria-hidden="true">
-          <div className="visual-orbit orbit-one" />
-          <div className="visual-orbit orbit-two" />
-          <div className="visual-sun" />
-          <div className="visual-arch">
-            <div className="arch-inner">
-              <span className="arch-star">✳</span>
-              <span className="arch-word">MANANG</span>
-            </div>
-          </div>
-          <div className="visual-leaf leaf-one" />
-          <div className="visual-leaf leaf-two" />
-          <span className="visual-caption">Bersama membangun umat</span>
+          {profile?.hero_image ? (
+            <img className="hero-image" src={profile.hero_image} alt="" />
+          ) : (
+            <>
+              <div className="visual-orbit orbit-one" />
+              <div className="visual-orbit orbit-two" />
+              <div className="visual-sun" />
+              <div className="visual-arch">
+                <div className="arch-inner">
+                  <span className="arch-star">✳</span>
+                  <span className="arch-word">MANANG</span>
+                </div>
+              </div>
+              <div className="visual-leaf leaf-one" />
+              <div className="visual-leaf leaf-two" />
+              <span className="visual-caption">Bersama membangun umat</span>
+            </>
+          )}
         </div>
       </section>
 
