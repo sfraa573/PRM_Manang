@@ -55,9 +55,15 @@ export default function Home() {
           {profileResource.error && <p className="hero-loading resource-error" role="alert">{profileResource.error}</p>}
         </div>
 
-        <div className="hero-visual" aria-hidden="true">
+        <div
+          className={`hero-visual${profile?.hero_image ? ' hero-visual-with-image' : ''}`}
+          aria-hidden="true"
+        >
           {profile?.hero_image ? (
-            <img className="hero-image" src={profile.hero_image} alt="" />
+            <>
+              <img className="hero-image" src={profile.hero_image} alt="" />
+              <span className="hero-image-badge">PRM Manang</span>
+            </>
           ) : (
             <>
               <div className="visual-orbit orbit-one" />
