@@ -51,6 +51,16 @@ export default function Home() {
               Jelajahi program <span aria-hidden="true">→</span>
             </Link>
           </div>
+          {statistics.length > 0 && (
+            <div className="home-statistics" aria-label="Angka penting PRM Manang">
+              {statistics.map(({ label, value }, index) => (
+                <article className="home-stat-card" key={`stat-${index + 1}`}>
+                  <strong>{value}</strong>
+                  <span>{label || 'Angka penting'}</span>
+                </article>
+              ))}
+            </div>
+          )}
           {profileResource.loading && <p className="hero-loading" role="status">Memuat profil...</p>}
           {profileResource.error && <p className="hero-loading resource-error" role="alert">{profileResource.error}</p>}
         </div>
@@ -82,17 +92,6 @@ export default function Home() {
           )}
         </div>
       </section>
-
-      {statistics.length > 0 && (
-        <section className="home-statistics page-width" aria-label="Angka penting PRM Manang">
-          {statistics.map(({ label, value }, index) => (
-            <article className="home-stat-card" key={`stat-${index + 1}`}>
-              <strong>{value}</strong>
-              <span>{label || 'Angka penting'}</span>
-            </article>
-          ))}
-        </section>
-      )}
 
       <section className="program-section home-program-section section-space">
         <div className="page-width">
