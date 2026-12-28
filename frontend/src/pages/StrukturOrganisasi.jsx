@@ -165,6 +165,7 @@ export default function StrukturOrganisasi() {
   const viceLeaders = leaders.filter(({ roleLabel }) => clean(roleLabel).startsWith('wakil ketua'))
   const secretaries = leaders.filter(({ roleLabel }) => clean(roleLabel).startsWith('sekretaris'))
   const treasurers = leaders.filter(({ roleLabel }) => clean(roleLabel).startsWith('bendahara'))
+  const supportingLeaders = [...viceLeaders, ...secretaries, ...treasurers]
   const otherLeaders = leaders.filter(({ roleLabel }) => {
     const role = clean(roleLabel)
     return !['wakil ketua', 'sekretaris', 'bendahara'].some((prefix) => role.startsWith(prefix))
@@ -200,9 +201,7 @@ export default function StrukturOrganisasi() {
                 </div>
               )}
               <div className="organization-leader-rows">
-                <LeaderRow label="Wakil Ketua" people={viceLeaders} />
-                <LeaderRow label="Sekretaris" people={secretaries} />
-                <LeaderRow label="Bendahara" people={treasurers} />
+                <LeaderRow label="Wakil Ketua, Sekretaris, dan Bendahara" people={supportingLeaders} />
                 <LeaderRow label="Jabatan lainnya" people={otherLeaders} />
               </div>
             </section>

@@ -19,6 +19,7 @@ export default function Home() {
       value: profile?.[`statistik_${index}_nilai`],
     }))
     .filter(({ value }) => String(value ?? '').trim())
+  const heroDescription = profile?.tagline || profile?.tentang || profile?.visi
   useDocumentMeta('Beranda', profile?.tagline || 'Informasi profil, program, berita, dan agenda PRM Manang.')
   const [today] = useState(() => getJakartaDateKey(new Date()))
   const upcomingAgendas = agendaResource.items
@@ -33,34 +34,25 @@ export default function Home() {
 
   return (
     <>
-      <section className="hero-section page-width">
+      <section className="hero-section home-hero-section page-width">
         <div className="hero-copy">
-          <span className="eyebrow hero-eyebrow">Pimpinan Ranting Muhammadiyah</span>
+          <span className="eyebrow hero-eyebrow">
+            <span className="hero-eyebrow-dot" aria-hidden="true" />
+            Pimpinan Ranting Muhammadiyah
+          </span>
           <h1>
             Selamat datang di
-            <span>{profile?.nama || 'PRM Manang'}.</span>
+            <span>PRM Manang.</span>
           </h1>
-          <p className="hero-description">
-            {profile?.tagline || profile?.sejarah || 'Belum ada informasi profil tersedia.'}
-          </p>
+          {heroDescription && <p className="hero-description">{heroDescription}</p>}
           <div className="hero-actions">
             <Link className="button button-green" to="/profil">
-              Kenali PRM Manang <span aria-hidden="true">↗</span>
+              Kenali PRM Manang <span aria-hidden="true">→</span>
             </Link>
-            <Link className="text-link" to="/program">
-              Jelajahi program <span aria-hidden="true">→</span>
+            <Link className="button button-outline" to="/program">
+              Jelajahi Program
             </Link>
           </div>
-          {statistics.length > 0 && (
-            <div className="home-statistics" aria-label="Angka penting PRM Manang">
-              {statistics.map(({ label, value }, index) => (
-                <article className="home-stat-card" key={`stat-${index + 1}`}>
-                  <strong>{value}</strong>
-                  <span>{label || 'Angka penting'}</span>
-                </article>
-              ))}
-            </div>
-          )}
           {profileResource.loading && <p className="hero-loading" role="status">Memuat profil...</p>}
           {profileResource.error && <p className="hero-loading resource-error" role="alert">{profileResource.error}</p>}
         </div>
@@ -70,10 +62,7 @@ export default function Home() {
           aria-hidden="true"
         >
           {profile?.hero_image ? (
-            <>
-              <img className="hero-image" src={profile.hero_image} alt="" />
-              <span className="hero-image-badge">PRM Manang</span>
-            </>
+            <img className="hero-image" src={profile.hero_image} alt="" />
           ) : (
             <>
               <div className="visual-orbit orbit-one" />
@@ -107,13 +96,44 @@ export default function Home() {
           {!programsResource.loading && !programsResource.error && programsResource.items.length > 0 && (
             <div className="program-grid">
               {programsResource.items.slice(0, 3).map((program, index) => (
-                <article className="program-card" key={program.id}>
+                <Link
+                  className="program-card program-card-link home-program-card"
+                  key={program.id}
+                  to={`/program/${program.slug}`}
+                >
                   <span className="program-index">{String(index + 1).padStart(2, '0')}</span>
                   <span className="program-icon" aria-hidden="true">{['✳', '◉', '⌂'][index % 3]}</span>
                   <h3>{program.nama}</h3>
                   <p>{program.ringkasan || program.deskripsi}</p>
-                </article>
+                  <span className="home-program-more">Selengkapnya <span aria-hidden="true">→</span></span>
+                </Link>
               ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="home-about-section section-space">
+        <div className={`page-width home-about-inner${statistics.length ? ' home-about-has-statistics' : ''}`}>
+          <div className="home-about-copy">
+            <span className="home-about-eyebrow">Mengenal lebih dekat</span>
+            <h2>Tentang PRM Manang</h2>
+            <p>{profile?.tentang || profile?.sejarah || profile?.tagline || 'PRM Manang hadir untuk bergerak bersama dan melayani masyarakat.'}</p>
+            <Link className="button home-about-button" to="/profil">
+              Kenali organisasi <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          {statistics.length > 0 && (
+            <div className="home-statistics" aria-labelledby="home-statistics-title">
+              <h3 id="home-statistics-title">Statistik Organisasi</h3>
+              <div className="home-statistics-grid">
+                {statistics.map(({ label, value }, index) => (
+                  <article className="home-stat-card" key={`stat-${index + 1}`}>
+                    <strong>{value}</strong>
+                    <span>{label || 'Angka penting'}</span>
+                  </article>
+                ))}
+              </div>
             </div>
           )}
         </div>
